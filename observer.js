@@ -399,6 +399,7 @@
         changes(chronological)+' in order, '+changes(order)+' shuffled. '+
         'The full-window mean and standard deviation stay identical at every grid point.';
     }
+    const instantNote=get('#obs-note').textContent;
     function updateMode(next) {
       mode=next;
       modes.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===mode)));
@@ -407,7 +408,7 @@
       shuffle.textContent=shuffled?'Restore time':'Shuffle time';
       get('#obs-metric').textContent={instant:'Count',mean:'Mean',std:'Std. dev.'}[mode]+' · 0';
       const notes={
-        instant:'Each observer counts atoms inside its own sphere. The crosshairs mark the same point in both views. Only amber atoms count at that point.',
+        instant:instantNote,
         mean:'The field averages counts over all 100 frames. Larger cubes mark places where more atoms tend to gather.',
         std:'The field shows how much each count fluctuates across 100 frames. A constant count gives zero, even if different atoms trade places.'
       };
@@ -522,11 +523,10 @@
       renderField=voxelRenderer(right);
       resize();
     });
-    get('.obs-loading').remove();
-    get('.experiment').hidden=false;
     colours();
     [left,right,trace,key].forEach(fit);
     reset();
+    get('.obs-loading').remove();
     new ResizeObserver(resize).observe(root);
     document.addEventListener('themechange',()=>{colours();draw();});
     document.addEventListener('visibilitychange',playback);
@@ -542,11 +542,7 @@
       return response.json();
     }).then(start).catch(error=>{
       console.error(error);
-      get('.experiment').hidden=true;
-      const warning=document.createElement('p');
-      warning.className='obs-loading';
-      warning.textContent='The demo could not start. Reload the page or see the Nearl paper below.';
-      root.replaceChildren(warning);
+      get('.obs-loading').textContent='The demo could not start. Reload the page or see the Nearl paper below.';
     });
   },{rootMargin:'500px'});
   near.observe(root);

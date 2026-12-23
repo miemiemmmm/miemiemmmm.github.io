@@ -564,6 +564,45 @@ var introDone = (function introSequence() {
   window.addEventListener("scroll", flushAtBottom, { passive: true });
 })();
 
+/* Each link also opens its original image without JavaScript. */
+(function researchFigures() {
+  const dialog = document.getElementById('figure-viewer');
+  if (!dialog.showModal) return;
+  const pane = dialog.querySelector('.figure-scroll');
+  const image = pane.querySelector('img');
+  const zoom = dialog.querySelector('#figure-zoom');
+  const original = dialog.querySelector('#figure-original');
+
+  function setZoom(active, event) {
+    // Map the tap through the white margins around the fitted figure.
+    const rect = pane.getBoundingClientRect();
+    const scale = Math.min(rect.width / image.naturalWidth, rect.height / image.naturalHeight);
+    const dx = event ? event.clientX - rect.left - rect.width / 2 : 0;
+    const dy = event ? event.clientY - rect.top - rect.height / 2 : 0;
+    pane.classList.toggle('zoomed', active);
+    zoom.textContent = active ? 'Fit image' : 'Actual size';
+    if (active) {
+      pane.scrollLeft = (image.naturalWidth - pane.clientWidth) / 2 + dx / scale;
+      pane.scrollTop = (image.naturalHeight - pane.clientHeight) / 2 + dy / scale;
+    }
+  }
+
+  document.querySelectorAll('.figure-link').forEach(link => {
+    link.addEventListener('click', event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      image.alt = link.querySelector('img').alt;
+      image.src = original.href = link.href;
+      dialog.showModal();
+      setZoom(false);
+    });
+  });
+  zoom.onclick = () => setZoom(!pane.classList.contains('zoomed'));
+  image.onclick = event => setZoom(!pane.classList.contains('zoomed'), event);
+  dialog.querySelector('#figure-close').onclick = () => dialog.close();
+  dialog.onclick = event => { if (event.target === dialog) dialog.close(); };
+})();
+
 /* --- rack wave ----------------------------------------------------
    Research and software behave like folders in a rack: the one under
    the pointer (or keyboard focus) is pulled out, and the pull ripples to

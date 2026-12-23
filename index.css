@@ -617,6 +617,7 @@ figure.fig {
   background: var(--surface);
 }
 figure.fig img {
+  height: auto;
   display: block;
   width: 100%;
   max-height: 420px;
@@ -637,6 +638,41 @@ figure.fig figcaption::before {
   margin-right: .9em;
   color: var(--signal);
 }
+
+.figure-link { display: block; position: relative; cursor: zoom-in; }
+.figure-link span {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  padding: 3px 8px;
+  background: var(--ink);
+  color: var(--bg);
+  font: 500 .75rem/1.5 var(--display);
+}
+html:has(#figure-viewer[open]) { overflow: hidden; }
+#figure-viewer {
+  width: 96vw;
+  height: 94vh;
+  height: 94dvh;
+  max-width: 100%;
+  max-height: 100%;
+  padding: 0;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--rule);
+}
+#figure-viewer[open] { display: flex; flex-direction: column; }
+#figure-viewer::backdrop { background: rgb(0 0 0 / .72); }
+.figure-tools { display: flex; gap: 6px; flex-wrap: wrap; padding: 8px; }
+.figure-tools .btn { padding: 0 8px; background: var(--panel); cursor: pointer; letter-spacing: .04em; }
+.figure-tools button::after { content: none; }
+#figure-close { margin-left: auto; }
+@media (max-width: 360px) {
+  .figure-tools .btn { padding: 0 5px; font-size: 10px; }
+}
+.figure-scroll { flex: 1; overflow: auto; overscroll-behavior: contain; background: white; }
+.figure-scroll img { display: block; width: 100%; height: 100%; object-fit: contain; cursor: zoom-in; }
+.figure-scroll.zoomed img { width: auto; height: auto; max-width: none; margin: auto; cursor: zoom-out; }
 
 /* --- marching observer ----------------------------------------- */
 #observer {
@@ -662,7 +698,11 @@ figure.fig figcaption::before {
   border-color: var(--ink);
 }
 #observer input { min-width: 0; margin: 0; accent-color: var(--link); }
-.obs-loading { padding: 16px; }
+/* Let the real, responsive controls reserve space before the lazy fetch.
+   Fragment navigation can then target sections below the demo immediately. */
+html:not(.js) :is(.experiment, .obs-loading, .obs-help) { display: none; }
+.obs-loading { position: absolute; inset: 0; display: grid; place-items: center; padding: 16px; }
+.obs-loading ~ .experiment { visibility: hidden; }
 .obs-views { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .obs-pane {
   position: relative;

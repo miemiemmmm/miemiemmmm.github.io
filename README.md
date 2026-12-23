@@ -60,3 +60,7 @@ With a preview running on port 8000 and Playwright's Chromium installed,
 run `python scripts/check_observer.py`. Pass another preview URL as the first
 argument to use a different port. The test compares selected grid points with
 a direct distance calculation and checks shuffle, restore and slice controls.
+
+Run `python scripts/check_navigation.py` against the same preview to check
+first-visit links to Publications and Contact, mobile research expansion and
+figure zoom. The optional URL argument works as above.

@@ -137,7 +137,7 @@
 
     <div class="fields">
 
-      <details class="field" name="research" open>
+      <details class="field" open>
         <summary>
           <span class="field-head">
             <span class="field-title">H5MD Biophysics</span>
@@ -168,7 +168,7 @@
         </div>
       </details>
 
-      <details class="field" name="research">
+      <details class="field">
         <summary>
           <span class="field-head">
             <span class="field-title">FAIR simulation data</span>
@@ -189,7 +189,7 @@
         </div>
       </details>
 
-      <details class="field" name="research">
+      <details class="field">
         <summary>
           <span class="field-head">
             <span class="field-title">Nearl · Dynamic features</span>
@@ -208,17 +208,23 @@
           </p>
           <a class="jump" href="#structure">Try the marching observer ↓</a>
           <figure class="fig">
-            <img src="figures/Overall_workflow.jpg" alt="Information flow from molecular dynamics trajectories to stored features" loading="lazy">
+            <a class="figure-link" href="figures/Overall_workflow.jpg">
+              <img src="figures/Overall_workflow.jpg" alt="Information flow from molecular dynamics trajectories to stored features" width="4916" height="4192" loading="lazy">
+              <span>Enlarge ↗</span>
+            </a>
             <figcaption>Information flow of trajectory features and the sub-systems that produce them.</figcaption>
           </figure>
           <figure class="fig">
-            <img src="figures/Trajectory_decomposition.jpg" alt="Automated pipeline decomposing a trajectory into molecule blocks" loading="lazy">
+            <a class="figure-link" href="figures/Trajectory_decomposition.jpg">
+              <img src="figures/Trajectory_decomposition.jpg" alt="Automated pipeline decomposing a trajectory into molecule blocks" width="2313" height="1197" loading="lazy">
+              <span>Enlarge ↗</span>
+            </a>
             <figcaption>Automated pipeline for trajectory decomposition into reusable molecule blocks.</figcaption>
           </figure>
         </div>
       </details>
 
-      <details class="field" name="research">
+      <details class="field">
         <summary>
           <span class="field-head">
             <span class="field-title">ACGui · Drug discovery platform</span>
@@ -233,13 +239,16 @@
             trajectories in the same browser session.
           </p>
           <figure class="fig">
-            <img src="figures/MD_workflow_2.png" alt="Batch molecular dynamics simulation dispatched from the ACGui platform" loading="lazy">
+            <a class="figure-link" href="figures/MD_workflow_2.png">
+              <img src="figures/MD_workflow_2.png" alt="Batch molecular dynamics simulation dispatched from the ACGui platform" width="1122" height="970" loading="lazy">
+              <span>Enlarge ↗</span>
+            </a>
             <figcaption>Batch MD simulation set up and dispatched through ACGui.</figcaption>
           </figure>
         </div>
       </details>
 
-      <details class="field" name="research">
+      <details class="field">
         <summary>
           <span class="field-head">
             <span class="field-title">FEater · Flexible 3D recognition</span>
@@ -259,8 +268,11 @@
             of voxelised fragments, while PointNet received atomic coordinates.
           </p>
           <figure class="fig">
-            <img src="figures/Example_3D_CNN.png" alt="Voxelised features entering a 3D convolutional neural network" loading="lazy">
-            <figcaption>Dynamic features become an additional channel for 3D geometric deep learning.</figcaption>
+            <a class="figure-link" href="figures/FEater_inputs.png">
+              <img src="figures/FEater_inputs.png" alt="Four FEater inputs. PointNet uses coordinates or surface vertices, VoxNet uses 3D voxels and ResNet uses 2D Hilbert images" width="1432" height="1440" loading="lazy">
+              <span>Enlarge ↗</span>
+            </a>
+            <figcaption>Different fragments illustrate four model inputs. The first and last rows show the two approaches compared above. <a href="https://doi.org/10.1016/j.patter.2024.101147">FEater, Fig. 1</a></figcaption>
           </figure>
         </div>
       </details>
@@ -273,18 +285,18 @@
   <div class="wrap">
     <h2>From motion to features</h2>
     <p class="section-note">
-      Each of the 4,913 grid points has its own fixed observer. The sphere shows the reach of
-      <strong>one selected observer</strong>. Drag it to inspect a different point.
-      The other observers keep counting, even when the selected point reads zero.
+      Watch three phenylalanine residues move through 100 frames of a villin simulation.
+      Nearl’s <strong>marching observer</strong> method turns that motion into a 3D input for machine learning
+      by counting nearby atoms at each point on a grid.
     </p>
 
     <div id="observer" class="ticks" aria-label="Marching observer experiment" role="group">
       <p class="obs-loading">Loading 100 frames of villin…</p>
-      <noscript><style>.obs-loading { display: none; }</style>Enable JavaScript to run the interactive experiment.</noscript>
-      <div class="experiment" hidden>
+      <noscript>Enable JavaScript to run the interactive experiment.</noscript>
+      <div class="experiment">
         <div class="obs-views">
           <div class="obs-pane">
-            <div class="obs-key"><span>01 / Selected point</span><strong id="obs-count"></strong></div>
+            <div class="obs-key"><span>01 / Selected point</span><strong id="obs-count">&nbsp;</strong></div>
             <div class="obs-stage">
               <canvas id="obs-molecule" aria-label="Three phenylalanines. Drag the sphere to move it, or drag elsewhere to rotate both views."></canvas>
               <span class="obs-handle" aria-hidden="true"><span class="obs-cross"></span></span>
@@ -292,7 +304,7 @@
             <span class="obs-caption">Villin · Phe 6, 10, 17</span>
           </div>
           <div class="obs-pane">
-            <div class="obs-key"><span>02 / Feature field</span><strong id="obs-total"></strong></div>
+            <div class="obs-key"><span>02 / Feature field</span><strong id="obs-total">&nbsp;</strong></div>
             <div class="obs-volume">
               <canvas id="obs-field" aria-label="Observer values on a 3D grid. The crosshair marks the selected point."></canvas>
               <span class="obs-target obs-cross"><span id="obs-value"></span></span>
@@ -339,12 +351,14 @@
             <button type="button" id="obs-shuffle" aria-pressed="false">Shuffle time</button>
           </div>
         </div>
-        <p id="obs-note" aria-live="polite"></p>
+        <p id="obs-note" aria-live="polite">Each observer counts atoms inside its own sphere. The crosshairs mark the same point in both views. Only amber atoms count at that point.</p>
       </div>
     </div>
-    <p class="obs-help">Switch from <strong>One point</strong> to <strong>Full field</strong> to see the same calculation at every grid point.
-      In 3D, drag sideways outside the sphere to rotate both views.
-      Choose <strong>Z slice</strong> to pick a point in the field. Scrub the plot to compare frames. Try <strong>Mean</strong>, then <strong>Shuffle time</strong>.</p>
+    <p class="obs-help"><strong>Full field</strong> shows all 4,913 observers. Choose <strong>One point</strong>
+      to isolate the selected value, or <strong>Z slice</strong> to pick a point in one layer.
+      Drag the sphere to select a different fixed observer. Drag sideways outside it to rotate the 3D views.</p>
+    <p class="obs-help">Try <strong>Mean</strong>, then <strong>Shuffle time</strong>.
+      What changes in the count trace, and what stays the same in the field?</p>
     <details class="obs-info">
       <summary>About the trajectory and calculation</summary>
       <p>For this demo I simulated the villin headpiece (N68H) in OpenMM and aligned
@@ -585,6 +599,17 @@
 </section>
 
 </main>
+
+<dialog id="figure-viewer" aria-label="Enlarged research figure">
+  <div class="figure-tools">
+    <button type="button" class="btn" id="figure-zoom">Actual size</button>
+    <a class="btn" id="figure-original" target="_blank" rel="noopener">Original</a>
+    <button type="button" class="btn" id="figure-close" autofocus>Close ×</button>
+  </div>
+  <div class="figure-scroll" tabindex="0" role="region" aria-label="Figure">
+    <img alt="">
+  </div>
+</dialog>
 
 <footer>
   <div class="wrap">

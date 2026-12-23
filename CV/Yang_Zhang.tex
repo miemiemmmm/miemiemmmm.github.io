@@ -1,0 +1,55 @@
+% Public CV. Build from the repository root with XeLaTeX (see README).
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=19mm]{geometry}
+\usepackage{fontspec,xcolor,hyperref}
+\setmainfont{Lato}
+\definecolor{ink}{HTML}{202421}
+\definecolor{amber}{HTML}{835620}
+\hypersetup{colorlinks,urlcolor=amber,pdftitle={Yang Zhang - Curriculum Vitae},pdfauthor={Yang Zhang}}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\raggedright
+\linespread{1.06}\selectfont
+\newcommand{\heading}[1]{\par\vspace{17pt}{\large\bfseries #1}\par\vspace{1pt}\hrule\vspace{6pt}}
+\newcommand{\entry}[2]{\par\textbf{#1}\hfill #2\par}
+\newcommand{\paper}[4]{\par\vspace{7pt}\href{https://doi.org/#1}{#2}\par{\small #3 \enspace / \enspace \textit{#4}}\par}
+\begin{document}
+\color{ink}
+{\fontsize{30}{32}\selectfont\bfseries YANG ZHANG}\hfill Stockholm, Sweden\par
+\vspace{5pt}
+{\large Computational chemist and GROMACS core developer}\par
+\vspace{6pt}
+\href{https://miemiemmmm.github.io/}{Homepage}\quad
+\href{https://miemiemmmm.github.io/\#contact}{Contact}\quad
+\href{https://github.com/miemiemmmm}{GitHub}\quad
+\href{https://gitlab.com/credo_zhang}{GitLab}\quad
+\href{https://orcid.org/0000-0003-0801-8064}{ORCID 0000-0003-0801-8064}
+
+\heading{Research experience}
+\entry{Postdoctoral Researcher and GROMACS Core Developer}{Mar 2025 – present}
+\textit{KTH Royal Institute of Technology and SciLifeLab, Sweden}\par
+I lead work on the \href{https://gromacs.gitlab.io/h5md-biophysics/}{H5MD Biophysics specification} and its integration into GROMACS to record simulation conditions alongside trajectories. I also develop the GROMACS Python API and work with the MDDB consortium on standards for exchanging simulation data.\par
+\vspace{8pt}
+\entry{Doctoral Researcher and Guest Researcher}{Apr 2020 – Feb 2025}
+\textit{University of Zurich, Switzerland}\par
+I used molecular dynamics to evaluate binding poses in virtual screening campaigns. I developed \href{https://github.com/miemiemmmm/Nearl}{Nearl} to extract features from trajectories and \href{https://github.com/miemiemmmm/FEater}{FEater} to benchmark 3D recognition across molecular conformations. I also automated simulation setup and built browser tools for trajectory analysis in \href{https://acgui.bioc.uzh.ch/acgui/}{ACGui}.\par
+\vspace{8pt}
+\entry{Graduate Researcher}{Sep 2018 – Nov 2019}
+\textit{University of Manchester, UK}\par
+I ran virtual screens for R-Spondin inhibitors on high-performance computing clusters and evaluated binding poses using AMBER and MM/GBSA.
+
+\heading{Selected publications}
+\paper{10.1002/wcms.70100}{Good Practices for Molecular Dynamics Simulations in the Era of FAIR Data}{Hospital, A. et al., including Zhang, Y.}{WIREs Computational Molecular Science (2026)}
+\paper{10.1093/bioinformatics/btaf321}{Nearl: extracting dynamic features from molecular dynamics trajectories for machine learning tasks}{Zhang, Y. et al.}{Bioinformatics (2025)}
+\paper{10.1016/j.patter.2024.101147}{Benchmarking the robustness of the correct identification of flexible 3D objects using common machine learning models}{Zhang, Y. et al.}{Patterns (2025)}
+\paper{10.1002/jcc.70074}{Parallelized Tools for the Preparation and Curation of Large Libraries for Virtual Screening}{Vitalis, A. et al., including Zhang, Y.}{Journal of Computational Chemistry (2025)}
+\paper{10.1021/acs.jcim.4c01301}{A FAIR-Compliant Management Solution for Molecular Simulation Trajectories}{Vitalis, A. et al., including Zhang, Y.}{Journal of Chemical Information and Modeling (2025)}
+
+\heading{Education}
+\href{https://doi.org/10.5167/uzh-264338}{PhD in Biomolecular Structure and Mechanism}, University of Zurich \hfill 2024\par
+MPhil in Pharmacy and Pharmaceutical Sciences, University of Manchester \hfill 2019\par
+BEng in Pharmaceutical Engineering, University of Jinan \hfill 2018
+
+\heading{Technical skills}
+Python, C++, CUDA, HDF5, PyTorch, scikit-learn, GROMACS, AMBER, OpenMM and CAMPARI
+\end{document}

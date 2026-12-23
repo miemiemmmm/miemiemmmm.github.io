@@ -249,20 +249,13 @@ function roller(el, initial) {
 })();
 
 /* --- welcome sequence ---------------------------------------------
-   A short opening in the manner of an archive terminal: rings converge on
-   "permission authorized", the view cuts to a welcome card, then it all
-   shrinks out of focus and the page settles in underneath.
-
-   Whether it plays was decided in the <head> (class "intro-pending"):
-   once per browser session, never for reduced motion, a deep link or a
-   background tab. Any click, key or scroll jumps straight to the exit.
+   Opt in with ?intro. Any click, key or scroll jumps to the exit.
    Every frame is a pure function of elapsed time, so skipping is exact.
    ------------------------------------------------------------------ */
 
 var introDone = (function introSequence() {
   var root = document.documentElement;
   if (!root.classList.contains("intro-pending")) return Promise.resolve();
-  try { sessionStorage.setItem("intro-seen", "1"); } catch (e) {}
 
   // Seconds from the start.
   var T = {
@@ -311,7 +304,7 @@ var introDone = (function introSequence() {
   overlay.innerHTML =
     '<div class="intro-stage" aria-hidden="true">' +
       '<span class="intro-corner intro-brand">🐑 Yang Zhang</span>' +
-      '<span class="intro-corner intro-state">Verifying</span>' +
+      '<span class="intro-corner intro-state">Stockholm</span>' +
       '<span class="intro-corner intro-site">miemiemmmm.github.io</span>' +
       '<svg class="intro-rings" viewBox="-500 -500 1000 1000">' +
         '<path class="ring-outer"/><path class="ring-light"/>' +
@@ -319,7 +312,7 @@ var introDone = (function introSequence() {
         '<circle class="cap-outer"/><circle class="cap-light"/>' +
         '<circle class="intro-dot"/><circle class="intro-dot"/>' +
       '</svg>' +
-      '<p class="intro-permission">Permission authorized</p>' +
+      '<p class="intro-caption">Yang Zhang</p>' +
       '<div class="intro-welcome">' +
         '<p class="intro-heading">Welcome to</p>' +
         '<p class="intro-name"><span class="intro-base">Yang Zhang</span>' +
@@ -340,7 +333,7 @@ var introDone = (function introSequence() {
   var inner = overlay.querySelectorAll(".ring-inner");
   var capOuter = q(".cap-outer"), capLight = q(".cap-light");
   var dots = overlay.querySelectorAll(".intro-dot");
-  var permission = q(".intro-permission"), welcome = q(".intro-welcome");
+  var caption = q(".intro-caption"), welcome = q(".intro-welcome");
   var heading = q(".intro-heading"), name = q(".intro-name"), base = q(".intro-base"), bar = q(".intro-bar");
   var cn = q(".intro-cn"), sub = q(".intro-sub"), flash = q(".intro-flash"), state = q(".intro-state");
   var soft = null;   // blurred copy of the card, made at the handover
@@ -365,11 +358,11 @@ var introDone = (function introSequence() {
   }
 
   function render(t) {
-    // Permission: two arcs fall in from far outside, fast then slow, and
+    // Opening: two arcs fall in from far outside, fast then slow, and
     // keep drifting once settled; the caption's tracking closes up.
     var scan = t < T.cut;
     put(rings, "display", scan ? "" : "none");
-    put(permission, "display", scan ? "" : "none");
+    put(caption, "display", scan ? "" : "none");
     if (scan) {
       var p = outQuart(span(t, T.rings, T.settle));
       var pl = outCubic(span(t, T.rings + 0.06, T.settle + 0.05));
@@ -394,16 +387,16 @@ var introDone = (function introSequence() {
       dot(dots[1], 192, orbit + Math.PI, 6 * po);
 
       var pt = span(t, 0.12, 0.95);
-      put(permission, "letterSpacing", lerp(0.95, 0.16, outCubic(pt)).toFixed(3) + "em");
-      put(permission, "opacity", span(t, 0.12, 0.45).toFixed(3));
+      put(caption, "letterSpacing", lerp(0.95, 0.16, outCubic(pt)).toFixed(3) + "em");
+      put(caption, "opacity", span(t, 0.12, 0.45).toFixed(3));
     }
 
     // Welcome: one inverted frame, then the card assembles.
     put(welcome, "display", scan ? "none" : "");
     put(flash, "display", t >= T.cut && t < T.cutEnd ? "" : "none");
     put(heading, "opacity", t >= T.cut ? "1" : "0");
-    put(state, "text", scan ? "Verifying" : "Session authorized");
-    if (!scan) state.classList.add("authorized");
+    put(state, "text", scan ? "Stockholm" : "Research archive");
+    if (!scan) state.classList.add("ready");
 
     var pn = t - T.name;
     put(name, "opacity", pn >= 0 ? "1" : "0");
@@ -509,7 +502,6 @@ var introDone = (function introSequence() {
     "section .section-note",
     ".fields > details",
     ".viewer-shell",
-    "ol.pubs li",
     ".repo-grid .repo",
     "ul.timeline li",
     "#contact .reveal-mail, #contact .contact-mail, #contact .links"
@@ -572,8 +564,47 @@ var introDone = (function introSequence() {
   window.addEventListener("scroll", flushAtBottom, { passive: true });
 })();
 
+/* Each link also opens its original image without JavaScript. */
+(function researchFigures() {
+  const dialog = document.getElementById('figure-viewer');
+  if (!dialog.showModal) return;
+  const pane = dialog.querySelector('.figure-scroll');
+  const image = pane.querySelector('img');
+  const zoom = dialog.querySelector('#figure-zoom');
+  const original = dialog.querySelector('#figure-original');
+
+  function setZoom(active, event) {
+    // Map the tap through the white margins around the fitted figure.
+    const rect = pane.getBoundingClientRect();
+    const scale = Math.min(rect.width / image.naturalWidth, rect.height / image.naturalHeight);
+    const dx = event ? event.clientX - rect.left - rect.width / 2 : 0;
+    const dy = event ? event.clientY - rect.top - rect.height / 2 : 0;
+    pane.classList.toggle('zoomed', active);
+    zoom.textContent = active ? 'Fit image' : 'Actual size';
+    if (active) {
+      pane.scrollLeft = (image.naturalWidth - pane.clientWidth) / 2 + dx / scale;
+      pane.scrollTop = (image.naturalHeight - pane.clientHeight) / 2 + dy / scale;
+    }
+  }
+
+  document.querySelectorAll('.figure-link').forEach(link => {
+    link.addEventListener('click', event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      image.alt = link.querySelector('img').alt;
+      image.src = original.href = link.href;
+      dialog.showModal();
+      setZoom(false);
+    });
+  });
+  zoom.onclick = () => setZoom(!pane.classList.contains('zoomed'));
+  image.onclick = event => setZoom(!pane.classList.contains('zoomed'), event);
+  dialog.querySelector('#figure-close').onclick = () => dialog.close();
+  dialog.onclick = event => { if (event.target === dialog) dialog.close(); };
+})();
+
 /* --- rack wave ----------------------------------------------------
-   Publications and software behave like folders in a rack: the one under
+   Research and software behave like folders in a rack: the one under
    the pointer (or keyboard focus) is pulled out, and the pull ripples to
    its neighbours, weaker and later the further away they are. Letting go
    settles the rack in the same order, outward from the last one touched.
@@ -622,33 +653,6 @@ var introDone = (function introSequence() {
     rack(files, entries, function () {
       return function (a, b) { return Math.abs(a - b); };
     });
-  }
-
-  // --- publications: a one-dimensional rack ----------------------
-  var list = document.querySelector("ol.pubs");
-  if (list) {
-    var rows = Array.prototype.slice.call(list.children);
-    rack(list, rows, function () {
-      return function (a, b) { return Math.abs(a - b); };
-    });
-
-    // Index numbers roll up from 00 when the list comes into view.
-    var setters = rows.map(function (row) {
-      var idx = document.createElement("span");
-      idx.className = "pub-idx";
-      idx.setAttribute("aria-hidden", "true");
-      row.insertBefore(idx, row.firstChild);
-      return roller(idx, "00");
-    });
-    list.classList.add("has-roll");
-    var counter = new IntersectionObserver(function (entries) {
-      if (!entries[0].isIntersecting) return;
-      counter.disconnect();
-      setters.forEach(function (set, i) {
-        setTimeout(function () { set(pad(i + 1)); }, 250 + i * 90);
-      });
-    }, { rootMargin: "0px 0px -15% 0px" });
-    counter.observe(list);
   }
 
   // --- software: a two-dimensional rack --------------------------
@@ -718,20 +722,10 @@ var introDone = (function introSequence() {
   var fallback = document.getElementById("viewer-fallback");
   var structureUrl = host.dataset.structure;
 
-  // Geometry of the example pocket: one bounding box cut into molecule blocks.
+  // The original 16 Å pocket box contains all 40 LIG atoms in the bundled PDB.
+  // Illustrate its octants independently of the trajectory and Nearl algorithm.
   var BOX_CENTER = [22.0947246, 36.49708133, 21.81810805];
   var BOX_SIZE = 16;
-  var BLOCK_SIZE = 6;
-  var BLOCK_CENTERS = [
-    [34.88775634765625, 38.64504623413086, 18.944740295410156],
-    [30.713611602783203, 42.00475311279297, 19.096406936645508],
-    [28.294567108154297, 44.30536651611328, 17.057537078857422],
-    [27.101287841796875, 45.99188232421875, 21.745433807373047],
-    [21.747516632080078, 46.85906219482422, 26.61472511291504],
-    [19.334928512573242, 44.54450225830078, 35.28935623168945],
-    [16.974706649780273, 41.76900100708008, 31.347522735595703],
-    [17.396854400634766, 37.726806640625, 27.266767501831055]
-  ];
 
   function fail(message) {
     if (fallback) fallback.textContent = message;
@@ -820,29 +814,25 @@ var introDone = (function introSequence() {
           color: boxColor,
           opacity: 0.22
         });
-        var half = BOX_SIZE / 2, corners = [];
-        [-half, half].forEach(function (dx) {
-          [-half, half].forEach(function (dy) {
-            [-half, half].forEach(function (dz) {
-              corners.push({ x: BOX_CENTER[0] + dx, y: BOX_CENTER[1] + dy, z: BOX_CENTER[2] + dz });
+        // Nine parallel lines per axis define the 2 × 2 × 2 grid. Its twelve
+        // outer edges and all internal divisions share the same endpoints.
+        var half = BOX_SIZE / 2;
+        var divisions = [-half, 0, half];
+        ['x', 'y', 'z'].forEach(function (axis, i, axes) {
+          divisions.forEach(function (u) {
+            divisions.forEach(function (v) {
+              var start = { x: BOX_CENTER[0], y: BOX_CENTER[1], z: BOX_CENTER[2] };
+              start[axis] -= half;
+              start[axes[(i+1)%3]] += u;
+              start[axes[(i+2)%3]] += v;
+              var end = Object.assign({}, start);
+              end[axis] += BOX_SIZE;
+              var outer = u !== 0 && v !== 0;
+              viewer.addCylinder({
+                start: start, end: end, radius: outer ? 0.09 : 0.065,
+                color: outer ? boxColor : cssVar("--mol-block"), fromCap: 2, toCap: 2
+              });
             });
-          });
-        });
-        corners.forEach(function (a, i) {
-          corners.forEach(function (b, j) {
-            // An edge joins two corners that differ along exactly one axis.
-            var differ = (a.x !== b.x) + (a.y !== b.y) + (a.z !== b.z);
-            if (j > i && differ === 1) {
-              viewer.addCylinder({ start: a, end: b, radius: 0.09, color: boxColor, fromCap: 2, toCap: 2 });
-            }
-          });
-        });
-        BLOCK_CENTERS.forEach(function (c) {
-          viewer.addBox({
-            center: { x: c[0], y: c[1], z: c[2] },
-            dimensions: { w: BLOCK_SIZE, h: BLOCK_SIZE, d: BLOCK_SIZE },
-            color: cssVar("--mol-block"),
-            opacity: 0.85
           });
         });
         viewer.render();

@@ -385,10 +385,6 @@ header.hero {
   color: var(--prose);
 }
 
-.current-work { margin-top: 40px; max-width: 70ch; }
-.current-work h3 { font: 700 1.25rem var(--display); }
-.current-work p { color: var(--prose); margin: 12px 0; }
-
 @media (max-width: 720px) {
   header.hero { padding: 36px 0; }
   .hero-head { gap: 16px 10px; padding-bottom: 16px; }

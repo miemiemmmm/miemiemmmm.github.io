@@ -249,20 +249,13 @@ function roller(el, initial) {
 })();
 
 /* --- welcome sequence ---------------------------------------------
-   A short opening in the manner of an archive terminal: rings converge on
-   "permission authorized", the view cuts to a welcome card, then it all
-   shrinks out of focus and the page settles in underneath.
-
-   Whether it plays was decided in the <head> (class "intro-pending"):
-   once per browser session, never for reduced motion, a deep link or a
-   background tab. Any click, key or scroll jumps straight to the exit.
+   Opt in with ?intro. Any click, key or scroll jumps to the exit.
    Every frame is a pure function of elapsed time, so skipping is exact.
    ------------------------------------------------------------------ */
 
 var introDone = (function introSequence() {
   var root = document.documentElement;
   if (!root.classList.contains("intro-pending")) return Promise.resolve();
-  try { sessionStorage.setItem("intro-seen", "1"); } catch (e) {}
 
   // Seconds from the start.
   var T = {
@@ -311,7 +304,7 @@ var introDone = (function introSequence() {
   overlay.innerHTML =
     '<div class="intro-stage" aria-hidden="true">' +
       '<span class="intro-corner intro-brand">🐑 Yang Zhang</span>' +
-      '<span class="intro-corner intro-state">Verifying</span>' +
+      '<span class="intro-corner intro-state">Stockholm</span>' +
       '<span class="intro-corner intro-site">miemiemmmm.github.io</span>' +
       '<svg class="intro-rings" viewBox="-500 -500 1000 1000">' +
         '<path class="ring-outer"/><path class="ring-light"/>' +
@@ -319,7 +312,7 @@ var introDone = (function introSequence() {
         '<circle class="cap-outer"/><circle class="cap-light"/>' +
         '<circle class="intro-dot"/><circle class="intro-dot"/>' +
       '</svg>' +
-      '<p class="intro-permission">Permission authorized</p>' +
+      '<p class="intro-caption">Yang Zhang</p>' +
       '<div class="intro-welcome">' +
         '<p class="intro-heading">Welcome to</p>' +
         '<p class="intro-name"><span class="intro-base">Yang Zhang</span>' +
@@ -340,7 +333,7 @@ var introDone = (function introSequence() {
   var inner = overlay.querySelectorAll(".ring-inner");
   var capOuter = q(".cap-outer"), capLight = q(".cap-light");
   var dots = overlay.querySelectorAll(".intro-dot");
-  var permission = q(".intro-permission"), welcome = q(".intro-welcome");
+  var caption = q(".intro-caption"), welcome = q(".intro-welcome");
   var heading = q(".intro-heading"), name = q(".intro-name"), base = q(".intro-base"), bar = q(".intro-bar");
   var cn = q(".intro-cn"), sub = q(".intro-sub"), flash = q(".intro-flash"), state = q(".intro-state");
   var soft = null;   // blurred copy of the card, made at the handover
@@ -365,11 +358,11 @@ var introDone = (function introSequence() {
   }
 
   function render(t) {
-    // Permission: two arcs fall in from far outside, fast then slow, and
+    // Opening: two arcs fall in from far outside, fast then slow, and
     // keep drifting once settled; the caption's tracking closes up.
     var scan = t < T.cut;
     put(rings, "display", scan ? "" : "none");
-    put(permission, "display", scan ? "" : "none");
+    put(caption, "display", scan ? "" : "none");
     if (scan) {
       var p = outQuart(span(t, T.rings, T.settle));
       var pl = outCubic(span(t, T.rings + 0.06, T.settle + 0.05));
@@ -394,16 +387,16 @@ var introDone = (function introSequence() {
       dot(dots[1], 192, orbit + Math.PI, 6 * po);
 
       var pt = span(t, 0.12, 0.95);
-      put(permission, "letterSpacing", lerp(0.95, 0.16, outCubic(pt)).toFixed(3) + "em");
-      put(permission, "opacity", span(t, 0.12, 0.45).toFixed(3));
+      put(caption, "letterSpacing", lerp(0.95, 0.16, outCubic(pt)).toFixed(3) + "em");
+      put(caption, "opacity", span(t, 0.12, 0.45).toFixed(3));
     }
 
     // Welcome: one inverted frame, then the card assembles.
     put(welcome, "display", scan ? "none" : "");
     put(flash, "display", t >= T.cut && t < T.cutEnd ? "" : "none");
     put(heading, "opacity", t >= T.cut ? "1" : "0");
-    put(state, "text", scan ? "Verifying" : "Session authorized");
-    if (!scan) state.classList.add("authorized");
+    put(state, "text", scan ? "Stockholm" : "Research archive");
+    if (!scan) state.classList.add("ready");
 
     var pn = t - T.name;
     put(name, "opacity", pn >= 0 ? "1" : "0");
@@ -509,7 +502,6 @@ var introDone = (function introSequence() {
     "section .section-note",
     ".fields > details",
     ".viewer-shell",
-    "ol.pubs li",
     ".repo-grid .repo",
     "ul.timeline li",
     "#contact .reveal-mail, #contact .contact-mail, #contact .links"
@@ -573,7 +565,7 @@ var introDone = (function introSequence() {
 })();
 
 /* --- rack wave ----------------------------------------------------
-   Publications and software behave like folders in a rack: the one under
+   Research and software behave like folders in a rack: the one under
    the pointer (or keyboard focus) is pulled out, and the pull ripples to
    its neighbours, weaker and later the further away they are. Letting go
    settles the rack in the same order, outward from the last one touched.
@@ -622,33 +614,6 @@ var introDone = (function introSequence() {
     rack(files, entries, function () {
       return function (a, b) { return Math.abs(a - b); };
     });
-  }
-
-  // --- publications: a one-dimensional rack ----------------------
-  var list = document.querySelector("ol.pubs");
-  if (list) {
-    var rows = Array.prototype.slice.call(list.children);
-    rack(list, rows, function () {
-      return function (a, b) { return Math.abs(a - b); };
-    });
-
-    // Index numbers roll up from 00 when the list comes into view.
-    var setters = rows.map(function (row) {
-      var idx = document.createElement("span");
-      idx.className = "pub-idx";
-      idx.setAttribute("aria-hidden", "true");
-      row.insertBefore(idx, row.firstChild);
-      return roller(idx, "00");
-    });
-    list.classList.add("has-roll");
-    var counter = new IntersectionObserver(function (entries) {
-      if (!entries[0].isIntersecting) return;
-      counter.disconnect();
-      setters.forEach(function (set, i) {
-        setTimeout(function () { set(pad(i + 1)); }, 250 + i * 90);
-      });
-    }, { rootMargin: "0px 0px -15% 0px" });
-    counter.observe(list);
   }
 
   // --- software: a two-dimensional rack --------------------------

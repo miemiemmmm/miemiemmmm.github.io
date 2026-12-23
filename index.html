@@ -68,17 +68,11 @@
       var stored = localStorage.getItem("theme");
       if (stored === "light" || stored === "dark") document.documentElement.dataset.theme = stored;
     } catch (e) {}
-    // Decide on the welcome sequence now, so the page is covered from the
-    // first frame instead of flashing before index.js builds the overlay.
-    // "?intro" in the address forces it, for previewing.
-    try {
-      var forceIntro = new URLSearchParams(location.search).has("intro");
-      if (forceIntro || (sessionStorage.getItem("intro-seen") !== "1" && !location.hash &&
-          !matchMedia("(prefers-reduced-motion: reduce)").matches &&
-          document.visibilityState !== "hidden")) {
-        document.documentElement.classList.add("intro-pending");
-      }
-    } catch (e) {}
+    // Keep the full archive animation available for presentations.
+    if (new URLSearchParams(location.search).has("intro") && !location.hash &&
+        !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      document.documentElement.classList.add("intro-pending");
+    }
   </script>
 </head>
 <body>
@@ -105,30 +99,27 @@
       <div class="hero-id">
         <p class="eyebrow">KTH &amp; SciLifeLab · Stockholm</p>
         <h1>Yang Zhang <span class="cn" lang="zh-Hans">张杨</span></h1>
-        <p class="hero-sub">Molecular dynamics <b>× machine learning</b></p>
       </div>
       <div class="hero-portrait ticks">
         <img src="figures/biochemgroup_zuerich_2022_yang.jpeg" alt="Portrait of Yang Zhang" width="176" height="220">
       </div>
+      <p class="hero-sub"><b>GROMACS core developer</b> Postdoctoral researcher</p>
     </div>
     <div class="hero-text">
-      <dl class="sheet">
-        <div><dt>Position</dt><dd>Postdoctoral researcher &amp; GROMACS core developer</dd></div>
-        <div><dt>Affiliation</dt><dd>KTH Royal Institute of Technology &amp; SciLifeLab</dd></div>
-      </dl>
       <p class="lede">
-        I focus on integration of molecular dynamics simulation techniques with machine learning for drug discovery. 
-        My work builds the computational machinery that makes  data reusable; 
-        develops algorithms to extract dynamic features;
-        and develops drug discovery platforms for computer-aided drug design.
+        I build tools that let researchers reuse molecular simulations for drug discovery.
+        I lead work to integrate the
+        <a href="https://gromacs.gitlab.io/h5md-biophysics/">H5MD Biophysics specification</a>
+        into GROMACS so trajectories can record how each simulation was run.
+        I also developed Nearl to turn the motion of a binding pocket into features for machine learning.
       </p>
       <div class="links">
-        <a class="btn primary" href="https://github.com/miemiemmmm">GitHub</a>
+        <a class="btn primary" href="CV/Yang_Zhang.pdf">CV (PDF)</a>
+        <a class="btn" href="#publications">Publications</a>
+        <a class="btn" href="#contact">Contact</a>
+        <a class="btn" href="https://github.com/miemiemmmm">GitHub</a>
         <a class="btn" href="https://gitlab.com/credo_zhang">GitLab</a>
         <a class="btn" href="https://orcid.org/0000-0003-0801-8064">ORCID</a>
-        <a class="btn" href="https://www.linkedin.com/in/yang-zhang-947953172/">LinkedIn</a>
-        <a class="btn" href="https://molecular.biophysics.se/members/yang-zhang/">Lindahl Lab</a>
-        <a class="btn" href="CV/Yang_CV_2023.pdf">CV (PDF)</a>
       </div>
     </div>
   </div>
@@ -140,8 +131,8 @@
   <div class="wrap">
     <h2>Research</h2>
     <p class="section-note">
-      Physics-based simulation produces enormous amounts of data; data-driven methods are hungry for it.
-      Most of my work sits at the seam between the two.
+      A trajectory records how atoms move. To reuse it, we need to know how the simulation
+      was set up and which parts of that motion matter for the question at hand.
     </p>
 
     <div class="fields">
@@ -149,23 +140,31 @@
       <details class="field" name="research" open>
         <summary>
           <span class="field-head">
-            <span class="field-title">Trajectory file format &amp; metadata schema</span>
+            <span class="field-title">H5MD Biophysics</span>
             <span class="field-teaser">Let trajectory files describe themselves!</span>
           </span>
-          <span class="field-ref">H5MD · GROMACS</span>
+          <span class="field-ref">GROMACS · Specification</span>
         </summary>
         <div class="field-body">
           <p>
-            MD data is highly fragmented. Trajectory, topology, energy, MD parameters and force field are
-            loosely coupled with each other. Scientists often have to dive into the messy directory tree, scripts,
-            and lab notebooks to recall the simulation file and protocols. 
+            Which force field produced this trajectory? The answer often lives in an input file,
+            a script or a lab notebook that gets separated from the coordinates.
           </p>
           <p>
-            I lead the development and integration of 
-            <a href="https://gromacs.gitlab.io/h5md-biophysics/">"Biophysics" metadata schema</a> into the H5MD format
-            and provenance module in GROMACS, so that the trajectory files become self-consistent upon generation,
-            and could trace back to the simulation setup and parameters even years later.
+            I lead development of the H5MD Biophysics module. It defines how to store topology,
+            connectivity, force fields and simulation parameters alongside a trajectory.
+            The same file can also describe atom selections and the observables measured for them.
           </p>
+          <p>
+            The specification is public. I’m working on its integration into GROMACS
+            and preparing a manuscript describing the module.
+          </p>
+          <div class="links">
+            <a class="btn" href="https://gromacs.gitlab.io/h5md-biophysics/">Specification</a>
+            <a class="btn" href="https://gromacs.gitlab.io/h5md-biophysics/validator.html">Validator</a>
+            <a class="btn" href="https://gitlab.com/gromacs/h5md-biophysics">GitLab</a>
+            <a class="btn" href="https://doi.org/10.6084/m9.figshare.31267465">Poster</a>
+          </div>
         </div>
       </details>
 
@@ -173,22 +172,20 @@
         <summary>
           <span class="field-head">
             <span class="field-title">FAIR simulation data</span>
-            <span class="field-teaser">Simulation metadata should outlive the trajectories!</span>
+            <span class="field-teaser">Can two programs interpret the same trajectory?</span>
           </span>
           <span class="field-ref">MDDB · MOLSIM · JCIM 2025</span>
         </summary>
         <div class="field-body">
           <p>
-            A format only helps if the rest of the field reads it. I work with the
-            <a href="https://mddbr.eu">MDDB</a> consortium and with developers of other MD software —
-            NAMD, VMD, ViaMD — on standards that hold across tools rather than inside one of them.
+            I work with the <a href="https://mddbr.eu">MDDB</a> consortium and developers of
+            NAMD, VMD and ViaMD on how different tools describe the same simulation.
+            I also co-develop <a href="https://github.com/CPCLab/molsim-ontology">MOLSIM</a>,
+            a shared vocabulary for biomolecular simulations.
           </p>
           <p>
-            Alongside that, co-development of the
-            <a href="https://github.com/CPCLab/molsim-ontology">MOLSIM</a> ontology gives the domain a
-            shared vocabulary, and earlier work set out a FAIR-compliant way to manage simulation
-            trajectories
-            (<a href="https://doi.org/10.1021/acs.jcim.4c01301"><em>J. Chem. Inf. Model.</em> 2025</a>).
+            Our papers cover <a href="https://doi.org/10.1021/acs.jcim.4c01301">managing trajectory data</a>
+            and <a href="https://doi.org/10.1002/wcms.70100">good practices for running and documenting simulations</a>.
           </p>
         </div>
       </details>
@@ -197,24 +194,24 @@
         <summary>
           <span class="field-head">
             <span class="field-title">Dynamic feature extraction</span>
-            <span class="field-teaser">To move, or not to move, that is the question!</span>
+            <span class="field-teaser">What does a single binding pose leave out?</span>
             <!-- Featurising an ensemble of trajectories, not a single frozen pose. -->
           </span>
           <span class="field-ref">Nearl · Bioinformatics 2025</span>
         </summary>
         <div class="field-body">
           <p>
-            Structure-based affinity prediction usually starts from one static pose, which throws away
-            exactly what the simulation was run to capture. <a href="https://github.com/miemiemmmm/Nearl">Nearl</a>
-            instead turns an ensemble of trajectories into voxel-based descriptors of the binding pocket.
+            A single structure shows where atoms are. A trajectory also shows how often they
+            visit different parts of a binding pocket. I developed
+            <a href="https://github.com/miemiemmmm/Nearl">Nearl</a> to capture these changes
+            on a 3D grid for machine learning.
           </p>
           <p>
-            The pocket is decomposed into smaller “molecule blocks”, each featurised on its own, so a
-            feature computed from one trajectory can be reused when the same local configuration turns
-            up in a different structure
-            (<a href="https://doi.org/10.1093/bioinformatics/btaf321"><em>Bioinformatics</em> 2025</a>).
-            <a class="jump" href="#structure">See it in 3D ↓</a>
+            In our <a href="https://doi.org/10.1093/bioinformatics/btaf321">binding affinity example</a>,
+            adding dynamic features to static ones slightly improved ranking on CASF-2016.
+            Dynamic features on their own performed worse than static ones.
           </p>
+          <a class="jump" href="#structure">Explore a binding pocket in 3D ↓</a>
           <figure class="fig">
             <img src="figures/Overall_workflow.jpg" alt="Information flow from molecular dynamics trajectories to stored features" loading="lazy">
             <figcaption>Information flow of trajectory features and the sub-systems that produce them.</figcaption>
@@ -230,21 +227,15 @@
         <summary>
           <span class="field-head">
             <span class="field-title">Drug discovery platform</span>
-            <span class="field-teaser">Browser Is All You Need!</span>
+            <span class="field-teaser">From system preparation to trajectory playback</span>
           </span>
           <span class="field-ref">ACGui</span>
         </summary>
         <div class="field-body">
           <p>
-            Running a screening campaign normally means stitching together system preparation, a
-            scheduler, storage and half a dozen analysis scripts.
-            <a href="https://acgui.bioc.uzh.ch/acgui/">ACGui</a> closes that loop in one browser-based
-            platform: set the system up, dispatch it to HPC, keep the trajectories, then play them back
-            and analyse them in place.
-          </p>
-          <p>
-            The automated system-preparation workflow reaches a success rate above 80%, which is what
-            makes running simulations in batch realistic rather than a per-system chore.
+            I co-developed <a href="https://acgui.bioc.uzh.ch/acgui/">ACGui</a> to run and analyse
+            batches of molecular dynamics simulations in a browser. I automated system preparation
+            and built tools for playing back trajectories and analysing them interactively.
           </p>
           <figure class="fig">
             <img src="figures/MD_workflow_2.png" alt="Batch molecular dynamics simulation dispatched from the ACGui platform" loading="lazy">
@@ -257,38 +248,21 @@
         <summary>
           <span class="field-head">
             <span class="field-title">Flexible 3D pose recognition</span>
-            <span class="field-teaser">Topology helped you a lot!</span>
+            <span class="field-teaser">Can a model recognise a fragment as its shape changes?</span>
             <!-- How well do ML models recognise a constantly moving molecule? -->
           </span>
           <span class="field-ref">FEater · Patterns 2025</span>
         </summary>
         <div class="field-body">
           <p>
-            Standard 3D recognition benchmarks separate their classes by basic shape — a chair does not
-            look like a lamp. Molecular fragments do not work that way: every member of a class shares
-            one fixed covalent topology, neighbouring classes can differ by a single atom, and the only
-            variation inside a class is conformation. A model that scores well here has to abstract
-            shape rather than memorise it.
+            I built <a href="https://github.com/miemiemmmm/FEater">FEater</a> to test how well
+            models identify amino acids and pairs of adjacent residues across different conformations.
+            The two datasets contain 8.8 million single residues and 8.7 million pairs.
           </p>
           <p>
-            <a href="https://github.com/miemiemmmm/FEater">FEater</a> turns that into a labelled
-            classification task. Two datasets are extracted from PDBBind: <strong>FEater-Single</strong>
-            (20 classes, one per standard amino acid, ~8.8 M fragments) and <strong>FEater-Dual</strong>
-            (400 classes, every two-residue combination, ~8.7 M stretches). Each fragment comes in four
-            representations of the same geometry — atomic coordinates, molecular surface vertices,
-            32<sup>3</sup> voxels, and 2D Hilbert-curve images — and the train/test split is blocked by
-            conformational clustering, so the test set is not a set of near-duplicates of the training set.
-          </p>
-          <p>
-            Across PointNet, PointNet++, DGCNN, PAConv, VoxNet, ResNet, ConvNeXt, Swin Transformer and
-            ViT, the representation decided the outcome more than the architecture did. On the 400-class
-            task at equal sample size, a ResNet reading Hilbert-curve embeddings of voxel data reached
-            97.1% accuracy while PointNet on raw coordinates reached 34.0% — and the far larger
-            transformer models did not beat that small ResNet. Models trained only on static
-            experimental structures then held comparable accuracy on conformations sampled from MD
-            trajectories, which is what makes augmenting a data-sparse discovery workflow with simulated
-            ensembles worth the effort
-            (<a href="https://doi.org/10.1016/j.patter.2024.101147"><em>Patterns</em> 2025</a>).
+            In our <a href="https://doi.org/10.1016/j.patter.2024.101147">400-class benchmark</a>,
+            a ResNet trained on Hilbert-curve images of voxelised fragments reached 97.1% accuracy.
+            PointNet trained on atomic coordinates reached 34.0% at the same sample size.
           </p>
           <figure class="fig">
             <img src="figures/Example_3D_CNN.png" alt="Voxelised features entering a 3D convolutional neural network" loading="lazy">
@@ -298,6 +272,14 @@
       </details>
 
     </div>
+
+    <aside class="current-work">
+      <h3>Current work</h3>
+      <p><strong>Simulation setup.</strong> I’m developing a Python API for GROMACS and exploring
+        how language models could help researchers diagnose setup errors.</p>
+      <p><strong>Receptor dynamics.</strong> How do benzodiazepines change the way GABA receptors move?
+        I’m using molecular dynamics simulations to study this question.</p>
+    </aside>
   </div>
 </section>
 
@@ -305,7 +287,7 @@
   <div class="wrap">
     <h2>A binding pocket, decomposed</h2>
     <p class="section-note">
-      One pocket, cut into its molecule blocks. Drag to rotate, hold Ctrl (⌘ on macOS) and scroll
+      The eight highlighted blocks divide the pocket into local regions. Each region can be analysed separately across trajectory frames. Drag to rotate, hold Ctrl (⌘ on macOS) and scroll
       to zoom.
     </p>
 
@@ -336,6 +318,20 @@
     <h2>Selected publications</h2>
 
     <ol class="pubs">
+      <li>
+        <div class="pub-year">2026</div>
+        <div>
+          <p class="pub-title"><a href="https://doi.org/10.1002/wcms.70100">Good Practices for Molecular Dynamics Simulations in the Era of FAIR Data</a></p>
+          <p class="pub-meta">Hospital, A. <em>et al.</em> (incl. Zhang, Y.) — <em>WIREs Computational Molecular Science</em></p>
+        </div>
+      </li>
+      <li>
+        <div class="pub-year">2026</div>
+        <div>
+          <p class="pub-title"><a href="https://doi.org/10.6084/m9.figshare.31267465">H5MD Trajectory Format in GROMACS: Integrating Metadata with Molecular Simulation Data</a><span class="badge">poster</span></p>
+          <p class="pub-meta">Zhang, Y. <em>et al.</em></p>
+        </div>
+      </li>
       <li>
         <div class="pub-year">2025</div>
         <div>
@@ -372,10 +368,10 @@
         </div>
       </li>
       <li>
-        <div class="pub-year">2026</div>
+        <div class="pub-year">2023</div>
         <div>
-          <p class="pub-title"><a href="https://doi.org/10.6084/m9.figshare.31267465">H5MD Trajectory Format in GROMACS: Integrating Metadata with Molecular Simulation Data</a><span class="badge">poster</span></p>
-          <p class="pub-meta">Zhang, Y. <em>et al.</em></p>
+          <p class="pub-title"><a href="https://doi.org/10.1021/acsphyschemau.3c00021">Disrupting Dimeric β-Amyloid by Electric Fields</a></p>
+          <p class="pub-meta">Vargas-Rosales, P. A., D’Addio, A., Zhang, Y. &amp; Caflisch, A. — <em>ACS Physical Chemistry Au</em></p>
         </div>
       </li>
     </ol>
@@ -458,7 +454,7 @@
       <li>
         <div class="tl-when">04/2020 — 02/2025</div>
         <div>
-          <p class="tl-what">PhD in Biomolecular Structure and Mechanism</p>
+          <p class="tl-what">Doctoral &amp; guest researcher · PhD in Biomolecular Structure and Mechanism (2024)</p>
           <p class="tl-where">
             University of Zurich, Switzerland —
             with <a href="https://www.bioc.uzh.ch/en/research/research-groups/caflisch.html">Prof. Amedeo Caflisch</a>

@@ -167,10 +167,10 @@ sup, sub { line-height: 0; }
 
 /* The label voice: small, wide, tracked capitals. Used for every piece of
    metadata on the page, so the eye learns to skip or scan it. */
-.eyebrow, .sec-label, .sheet dt, .field-ref, .field summary::after, .btn,
+.eyebrow, .sec-label, .field-ref, .field summary::after, .btn,
 .viewer-hud, .viewer-legend, .badge, a.repo .repo-meta, footer,
 .hud-total, .reveal-mail button, figure.fig figcaption::before,
-.intro-corner, .intro-skip, .intro-sub, .intro-permission {
+.intro-corner, .intro-skip, .intro-sub, .intro-caption {
   font-family: var(--display);
   font-size: 11px;
   font-weight: 500;
@@ -285,16 +285,8 @@ nav ul a[aria-current] .nav-en { color: var(--link); }
 }
 .theme-toggle:hover { border-color: var(--ink); }
 
-@media (max-width: 720px) {
+@media (max-width: 1000px) {
   nav .brand-full { display: none; }
-  /* The items scroll sideways here; fade the right edge so that reads as
-     "more this way" rather than a label cut in half. */
-  nav ul {
-    gap: 16px;
-    padding: 0 24px 0 14px;
-    -webkit-mask-image: linear-gradient(to right, transparent, #000 14px, #000 calc(100% - 28px), transparent);
-    mask-image: linear-gradient(to right, transparent, #000 14px, #000 calc(100% - 28px), transparent);
-  }
 }
 
 /* --- hero ------------------------------------------------------ */
@@ -323,8 +315,8 @@ header.hero {
 .hero-head {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 32px;
-  align-items: end;
+  gap: 18px 32px;
+  align-items: center;
   padding-bottom: 24px;
   border-bottom: 2px solid var(--ink);
 }
@@ -364,17 +356,16 @@ header.hero {
   color: var(--muted);
 }
 .hero-sub {
-  margin: 14px 0 0;
-  font-family: var(--display);
-  font-size: clamp(.95rem, 2.3vw, 1.3rem);
-  font-weight: 300;
-  font-stretch: 118%;
-  letter-spacing: .08em;
-  text-transform: uppercase;
+  grid-column: 1;
+  margin: 0;
+  font: 400 clamp(1rem, 2vw, 1.2rem)/1.4 var(--display);
+  font-stretch: 108%;
+  letter-spacing: .02em;
 }
 .hero-sub b { font-weight: 700; }
-
+.hero-sub b::after { content: " · "; font-weight: 400; }
 .hero-portrait {
+  grid-area: 1 / 2 / 3 / 3;
   width: 128px;
   padding: 6px;
   border: 1px solid var(--rule);
@@ -388,27 +379,52 @@ header.hero {
 
 .hero-text { padding-top: 24px; }
 
-.sheet {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px 32px;
-  margin: 0 0 22px;
-}
-.sheet div { min-width: 0; }
-.sheet dt { color: var(--muted); margin-bottom: 4px; }
-.sheet dd { margin: 0; font-size: .98rem; color: var(--text); }
-
 .hero .lede {
   max-width: 66ch;
   margin: 0 0 28px;
   color: var(--prose);
 }
 
-@media (max-width: 680px) {
-  header.hero { padding-top: 48px; }
-  .hero-head { grid-template-columns: 1fr; gap: 24px; }
-  .hero-portrait { order: -1; width: 96px; }
-  .sheet { grid-template-columns: 1fr; }
+.current-work { margin-top: 40px; max-width: 70ch; }
+.current-work h3 { font: 700 1.25rem var(--display); }
+.current-work p { color: var(--prose); margin: 12px 0; }
+
+@media (max-width: 720px) {
+  header.hero { padding: 36px 0; }
+  .hero-head { gap: 16px 10px; padding-bottom: 16px; }
+  .hero-portrait { grid-row: 1; width: clamp(60px, 20vw, 96px); padding: 4px; }
+  .hero h1 { font-size: min(7.45vw, 3.8rem); }
+  .hero h1 .cn { font-size: .85rem; }
+  .hero-sub { grid-column: 1 / -1; }
+  .hero-sub b { display: block; }
+  .hero-sub b::after { content: none; }
+  .eyebrow { font-size: clamp(8px, 2.4vw, 11px); letter-spacing: .06em; margin-bottom: 12px; }
+  .hero-text { padding-top: 16px; }
+  .hero .lede { margin-bottom: 20px; }
+  .hero .btn { justify-content: center; padding: 0 5px; gap: 4px; font-size: clamp(9px, 2.6vw, 11px); }
+  .hero .links { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+}
+
+@media (max-width: 370px) {
+  .hero .btn { letter-spacing: .04em; }
+  .hero .btn::after { display: none; }
+  .hero .links { grid-template-columns: 1fr 1.4fr 1fr; }
+  .eyebrow { letter-spacing: .02em; }
+}
+
+/* Make all six destinations visible without a horizontal swipe. */
+@media (max-width: 850px) {
+  html { scroll-padding-top: 86px; }
+  nav .wrap { height: 70px; gap: 8px; }
+  nav ul {
+    display: grid;
+    grid-template-columns: repeat(3, auto);
+    flex: 1;
+    justify-content: space-evenly;
+    gap: 0 6px;
+    padding: 0;
+  }
+  nav ul .nav-en { font-size: clamp(8px, 2.45vw, 11px); letter-spacing: .04em; }
 }
 
 /* --- link buttons ---------------------------------------------- */
@@ -437,7 +453,7 @@ header.hero {
   color: var(--faint);
   transition: color .2s, transform .2s var(--ease);
 }
-.btn[href$=".pdf"]::after { content: "↓"; content: "↓" / ""; }
+.btn[href^="#"]::after, .btn[href$=".pdf"]::after { content: "↓"; content: "↓" / ""; }
 .btn:hover { border-color: var(--ink); }
 .btn:hover::after { color: var(--signal); transform: translate(2px, -2px); }
 .btn[href$=".pdf"]:hover::after { transform: translateY(2px); }
@@ -705,12 +721,6 @@ ol.pubs li {
   counter-increment: pub;
   border-bottom: 1px solid var(--rule);
 }
-/* Rack wave. index.js sets, per row:
-     --wave    0–1  how far the row is pulled out (falls off with distance)
-     --dim     0–1  how bright it stays while another row is selected
-     --active  0/1  the selected row: panel, full amber edge
-   Amber marks only the selected row; neighbours show the wave through
-   movement and brightness alone, so no partial lines appear. */
 ol.pubs li::after {
   content: "";
   position: absolute;
@@ -719,34 +729,11 @@ ol.pubs li::after {
   background:
     linear-gradient(var(--signal), var(--signal)) left / 2px 100% no-repeat,
     var(--panel);
-  opacity: var(--active, 0);
-  transition: opacity .3s ease var(--wave-delay, 0ms);
+  opacity: 0;
+  transition: opacity .2s ease;
 }
-.pub-idx,
-ol.pubs li > div {
-  opacity: var(--dim, 1);
-  transition: opacity .35s ease var(--wave-delay, 0ms), translate .55s var(--ease) var(--wave-delay, 0ms);
-}
-.pub-idx,
-ol.pubs li > div:not(.pub-year) {
-  translate: calc(var(--wave, 0) * 14px) 0;
-}
-ol.pubs li:hover .pub-title a,
-ol.pubs li:focus-within .pub-title a { background-size: 100% 1px; }
-html:not(.js) ol.pubs li:hover::after { opacity: 1; }
-/* Rolling index that replaces the CSS counter once the script runs. */
-ol.pubs.has-roll li::before { display: none; }
-.pub-idx {
-  align-self: start;
-  padding: 3px 0 0 16px;
-  font-family: var(--display);
-  font-size: 11px;
-  letter-spacing: .1em;
-  font-variant-numeric: tabular-nums;
-  color: var(--faint);
-}
-ol.pubs li:hover .pub-idx,
-ol.pubs li:focus-within .pub-idx { color: var(--text); }
+ol.pubs li:is(:hover, :focus-within)::after { opacity: 1; }
+ol.pubs li:is(:hover, :focus-within) .pub-title a { background-size: 100% 1px; }
 ol.pubs li::before {
   content: counter(pub, decimal-leading-zero);
   content: counter(pub, decimal-leading-zero) / "";
@@ -796,7 +783,7 @@ ol.pubs + .section-note { margin: 18px 0 0; }
 
 @media (max-width: 560px) {
   ol.pubs li { grid-template-columns: 28px minmax(0, 1fr); gap: 4px 12px; }
-  ol.pubs li::before, .pub-idx { padding-left: 0; }
+  ol.pubs li::before { padding-left: 0; }
   .pub-year { order: 0; grid-column: 2; text-align: left; padding-top: 0; }
   ol.pubs li > div:not(.pub-year) { grid-column: 2; }
 }
@@ -1101,10 +1088,6 @@ footer .wrap > span:first-child::before {
 }
 .js .reveal.in { opacity: 1; transform: none; }
 
-/* Publications arrive from the left, row after row, like a rack sliding in. */
-.js ol.pubs li.reveal { transform: translateX(-28px); }
-.js ol.pubs li.reveal.in { transform: none; }
-
 /* Headings are wiped in left to right, rule included. */
 .js section h2.reveal {
   opacity: 1;
@@ -1125,11 +1108,11 @@ html.theme-anim, html.theme-anim *, html.theme-anim *::before, html.theme-anim *
   .js .reveal, .js section h2.reveal { opacity: 1; transform: none; clip-path: none; transition: none; }
   .roll-strip, .hud, .hud-ruler span::before, .nav-en, .field::after, .field > summary,
   .field > .field-body, .field summary::before, .field-head, .field-ref, .field-title, a.repo::after,
-  a.repo > *, a.repo h3 span, ol.pubs li::after, .pub-idx, ol.pubs li > div { transition: none; }
+  a.repo > *, a.repo h3 span, ol.pubs li::after, ol.pubs li > div { transition: none; }
 }
 
 /* --- welcome sequence ---------------------------------------------
-   Built by index.js. Rings converge on "permission authorized", the view
+   Built by index.js. Rings converge on the name, the view
    cuts to a welcome card, then everything shrinks out of focus and the
    page settles in underneath. The corners mirror the nav bar so the
    hand-over lines up.
@@ -1166,7 +1149,7 @@ html.intro-lock { overflow: hidden; }
   transform-origin: 50% 50%;
 }
 .intro-stage > .intro-rings,
-.intro-stage > .intro-permission,
+.intro-stage > .intro-caption,
 .intro-stage > .intro-welcome { grid-area: 1 / 1; }
 
 /* Own compositing layer: redrawing the arcs never repaints the grain. */
@@ -1179,7 +1162,7 @@ html.intro-lock { overflow: hidden; }
 .cap-light { fill: var(--intro-light); }
 .intro-dot { fill: var(--signal); }
 
-.intro-permission {
+.intro-caption {
   margin: 0;
   font-size: 15px;
   font-stretch: 112%;
@@ -1260,8 +1243,8 @@ html.intro-lock { overflow: hidden; }
   background: var(--faint);
   transition: background-color .2s;
 }
-.intro-state.authorized { color: var(--text); }
-.intro-state.authorized::before { background: var(--signal); }
+.intro-state.ready { color: var(--text); }
+.intro-state.ready::before { background: var(--signal); }
 .intro-site { bottom: 28px; right: var(--edge); display: flex; align-items: center; gap: .8em; }
 .intro-site::after { content: ""; width: 18px; height: 3px; background: var(--ink); }
 
@@ -1279,6 +1262,6 @@ html.intro-lock { overflow: hidden; }
 .intro-skip:hover { color: var(--link); }
 @media (max-width: 560px) {
   .intro-site { display: none; }
-  .intro-permission { font-size: 12px; }
+  .intro-caption { font-size: 12px; }
 }
 

@@ -16,8 +16,17 @@ and paste the result into `CIPHER`.
 
 ## Previewing the opening animation
 
-It plays once per browser tab, so a refresh skips it. Add `?intro` to the
-address (e.g. `http://localhost:8000/?intro`) to force it on every load.
+The homepage opens directly. Add `?intro` (e.g. `http://localhost:8000/?intro`) to play
+the archive animation. Deep links and reduced-motion preferences skip it.
+
+## Public CV
+
+The one-page CV uses XeLaTeX and Lato. Build it from the repository root with
+
+```bash
+xelatex -halt-on-error -output-directory=/tmp CV/Yang_Zhang.tex
+cp /tmp/Yang_Zhang.pdf CV/
+```
 
 ## Fonts
 

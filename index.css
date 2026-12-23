@@ -602,8 +602,9 @@ section .section-note {
 .field-body .jump { white-space: nowrap; }
 
 @media (max-width: 720px) {
-  .field-ref { display: none; }
-  .field summary { grid-template-columns: 34px minmax(0, 1fr) auto; gap: 12px; padding-left: 12px; }
+  .field-ref { grid-area: 2 / 2 / 3 / -1; margin: 0; text-align: left; white-space: normal; }
+  .field summary::after { grid-area: 1 / 3; }
+  .field summary { grid-template-columns: 34px minmax(0, 1fr) auto; gap: 6px 12px; padding-left: 12px; }
   .field summary::before { font-size: 1.25rem; }
   .field summary::after { content: "↓"; content: "↓" / ""; }
   .field[open] summary::after { content: "↑"; content: "↑" / ""; }
@@ -690,9 +691,17 @@ figure.fig figcaption::before {
   background: linear-gradient(90deg, var(--field-low), var(--field-high));
 }
 #observer canvas { display: block; width: 100%; }
-.obs-views canvas { aspect-ratio: 1.26; touch-action: none; cursor: grab; }
+.obs-views canvas { aspect-ratio: 1.26; touch-action: pan-y pinch-zoom; cursor: grab; }
 .obs-views canvas:active { cursor: grabbing; }
-.obs-volume { position: relative; }
+/* Only a gesture starting inside the sphere owns both axes. */
+.obs-stage, .obs-volume { position: relative; overflow: hidden; }
+.obs-handle {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  touch-action: none;
+  cursor: move;
+}
 .obs-target {
   position: absolute;
   width: 15px;
@@ -717,6 +726,7 @@ figure.fig figcaption::before {
 .obs-radius { flex: 1; max-width: 46%; }
 .obs-radius input, .obs-position input { flex: 1; width: 100%; }
 .obs-radius output { width: 4em; }
+#observer #obs-axes { width: 58px; height: 58px; margin-block: -10px; }
 .obs-position label { flex: 1; min-width: 0; gap: 6px; }
 .obs-position output { width: 2em; text-align: center; }
 .obs-position output, .obs-radius output, #obs-stats { color: var(--link); }
@@ -750,9 +760,9 @@ figure.fig figcaption::before {
   .obs-options { flex-direction: column-reverse; }
   .obs-modes, .obs-radius { width: 100%; max-width: none; }
   .obs-modes button { flex: 1; }
-  .obs-position { display: grid; grid-template-columns: 1fr 1fr; }
+  .obs-position { display: grid; grid-template-columns: auto 1fr 1fr; }
   .obs-position label { min-height: 32px; }
-  .obs-position > span { display: none; }
+  #observer #obs-axes { grid-row: span 2; width: 50px; height: 50px; margin: 0; }
   #observer button { padding: 6px 8px; }
   #obs-play { min-width: 54px; }
   .obs-transport { gap: 6px; font-size: 12px; }
@@ -814,7 +824,7 @@ figure.fig figcaption::before {
 .sw-protein { background: var(--mol-protein); }
 .sw-ligand { background: var(--mol-ink); }
 .sw-box { border: 1px solid var(--mol-box); background: color-mix(in srgb, var(--mol-box) 25%, transparent); }
-.sw-block { background: var(--mol-block); }
+.sw-block { background: var(--mol-block); height: 2px; }
 
 @media (max-width: 560px) {
   #viewer { height: 320px; }
@@ -888,6 +898,7 @@ ol.pubs li::before {
   transition: background-size .35s var(--ease);
 }
 .pub-title a:hover { background-size: 100% 1px; }
+.pub-meta strong { color: var(--text); font-weight: 700; }
 .pub-meta { margin: 0; font-size: .88rem; color: var(--muted); }
 ol.pubs + .section-note { margin: 18px 0 0; }
 .badge {

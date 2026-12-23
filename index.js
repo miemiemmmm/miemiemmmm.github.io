@@ -683,20 +683,10 @@ var introDone = (function introSequence() {
   var fallback = document.getElementById("viewer-fallback");
   var structureUrl = host.dataset.structure;
 
-  // Geometry of the example pocket: one bounding box cut into molecule blocks.
+  // The original 16 Å pocket box contains all 40 LIG atoms in the bundled PDB.
+  // Illustrate its octants independently of the trajectory and Nearl algorithm.
   var BOX_CENTER = [22.0947246, 36.49708133, 21.81810805];
   var BOX_SIZE = 16;
-  var BLOCK_SIZE = 6;
-  var BLOCK_CENTERS = [
-    [34.88775634765625, 38.64504623413086, 18.944740295410156],
-    [30.713611602783203, 42.00475311279297, 19.096406936645508],
-    [28.294567108154297, 44.30536651611328, 17.057537078857422],
-    [27.101287841796875, 45.99188232421875, 21.745433807373047],
-    [21.747516632080078, 46.85906219482422, 26.61472511291504],
-    [19.334928512573242, 44.54450225830078, 35.28935623168945],
-    [16.974706649780273, 41.76900100708008, 31.347522735595703],
-    [17.396854400634766, 37.726806640625, 27.266767501831055]
-  ];
 
   function fail(message) {
     if (fallback) fallback.textContent = message;
@@ -785,29 +775,25 @@ var introDone = (function introSequence() {
           color: boxColor,
           opacity: 0.22
         });
-        var half = BOX_SIZE / 2, corners = [];
-        [-half, half].forEach(function (dx) {
-          [-half, half].forEach(function (dy) {
-            [-half, half].forEach(function (dz) {
-              corners.push({ x: BOX_CENTER[0] + dx, y: BOX_CENTER[1] + dy, z: BOX_CENTER[2] + dz });
+        // Nine parallel lines per axis define the 2 × 2 × 2 grid. Its twelve
+        // outer edges and all internal divisions share the same endpoints.
+        var half = BOX_SIZE / 2;
+        var divisions = [-half, 0, half];
+        ['x', 'y', 'z'].forEach(function (axis, i, axes) {
+          divisions.forEach(function (u) {
+            divisions.forEach(function (v) {
+              var start = { x: BOX_CENTER[0], y: BOX_CENTER[1], z: BOX_CENTER[2] };
+              start[axis] -= half;
+              start[axes[(i+1)%3]] += u;
+              start[axes[(i+2)%3]] += v;
+              var end = Object.assign({}, start);
+              end[axis] += BOX_SIZE;
+              var outer = u !== 0 && v !== 0;
+              viewer.addCylinder({
+                start: start, end: end, radius: outer ? 0.09 : 0.065,
+                color: outer ? boxColor : cssVar("--mol-block"), fromCap: 2, toCap: 2
+              });
             });
-          });
-        });
-        corners.forEach(function (a, i) {
-          corners.forEach(function (b, j) {
-            // An edge joins two corners that differ along exactly one axis.
-            var differ = (a.x !== b.x) + (a.y !== b.y) + (a.z !== b.z);
-            if (j > i && differ === 1) {
-              viewer.addCylinder({ start: a, end: b, radius: 0.09, color: boxColor, fromCap: 2, toCap: 2 });
-            }
-          });
-        });
-        BLOCK_CENTERS.forEach(function (c) {
-          viewer.addBox({
-            center: { x: c[0], y: c[1], z: c[2] },
-            dimensions: { w: BLOCK_SIZE, h: BLOCK_SIZE, d: BLOCK_SIZE },
-            color: cssVar("--mol-block"),
-            opacity: 0.85
           });
         });
         viewer.render();

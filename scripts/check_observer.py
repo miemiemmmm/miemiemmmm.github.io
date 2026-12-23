@@ -21,6 +21,21 @@ def check(page, url, frames):
     find = page.locator
     find('#obs-play').wait_for()
     assert find('#obs-play').inner_text() == 'Play'
+    # Drag inside the projected sphere but outside the old 20 px centre target.
+    find('.obs-views').scroll_into_view_if_needed()
+    box = find('.obs-handle').bounding_box()
+    if page.viewport_size['width'] >= 1000:
+        assert box['width'] > 60
+        x = box['x'] + box['width'] / 2 + 30
+        y = box['y'] + box['height'] / 2
+        page.mouse.move(x, y)
+        page.mouse.down()
+        page.mouse.move(x, y - 48, steps=6)
+        page.mouse.up()
+        assert find('input[aria-label^="Observer Y"]').input_value() != '0'
+        find('#obs-reset').click()
+    for canvas in ('#obs-molecule', '#obs-field'):
+        assert 'pan-y' in find(canvas).evaluate('el => getComputedStyle(el).touchAction')
     for point, radius in [((1, 0, 3), 2.5), ((-3, 1, -2), 1), ((0, 1, 2), 4)]:
         expected = counts(frames, point, radius)
         for axis, value in zip('XYZ', point):

@@ -159,12 +159,35 @@
     };
   }
 
+  // The axis key uses the same camera as the atoms, including in the XY slice.
+  function axesKey(canvas, view, palette) {
+    const ctx = context(canvas);
+    const length = canvas.clientWidth/2 - 12;
+    ctx.translate(canvas.clientWidth/2, canvas.clientHeight/2);
+    ctx.font = 'bold 10px monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineWidth = 1.4;
+    ['X','Y','Z'].forEach((label,i)=>{
+      const x = view[0][i], y = -view[1][i];
+      ctx.strokeStyle = ctx.fillStyle = i === 2 ? palette.probe : palette.ink;
+      ctx.beginPath();
+      ctx.moveTo(0,0);
+      ctx.lineTo(x*length,y*length);
+      ctx.stroke();
+      ctx.fillText(label,x*(length+7),y*(length+7));
+    });
+  }
+
   // Project the same 3D coordinates into both panes. Split bonds into short
   // depth-sorted segments to preserve occlusion as the user turns the molecule.
   function molecule(canvas, frame, elements, bonds, probe, radius, view, scale, palette) {
     const ctx = context(canvas);
     ctx.translate(canvas.clientWidth/2, canvas.clientHeight/2);
     ctx.scale(scale,-scale);
+    const [px,py] = rotate(view,probe);
+    // Keep the 3D distance test separate from the projected disk hit test.
+    const overlaps = (x,y) => (x-px)**2 + (y-py)**2 <= radius*radius;
     const points = [], objects = [];
     const atoms = {C:palette.carbon, O:'#c7573f', N:'#477ea2'};
     elements.forEach((element,i) => {
@@ -173,7 +196,8 @@
       const active = coord.reduce((sum,v,j)=>sum+(v-probe[j])**2,0) <= radius*radius;
       const r = active ? .40 : .325;
       points.push([x,y,z]);
-      objects.push({z:z+r*.65, draw() {
+      objects.push({z:z+r*.65, active, draw() {
+        ctx.globalAlpha = !active && overlaps(x,y) ? .18 : 1;
         const base = active ? '#e79b31' : atoms[element];
         const shade = ctx.createRadialGradient(x-.13,y+.14,.01,x,y,r);
         shade.addColorStop(0,'#fff6de');
@@ -191,6 +215,7 @@
       for (let k=0;k<6;k++) {
         const [x,y,z] = start.map((v,i)=>v+k*delta[i]);
         objects.push({z:z+delta[2]/2, draw(){
+          ctx.globalAlpha = overlaps(x,y) ? .28 : 1;
           ctx.lineWidth = .16;
           ctx.strokeStyle = palette.bond;
           ctx.beginPath();
@@ -200,15 +225,16 @@
         }});
       }
     });
-    const [x,y] = rotate(view,probe);
-    ctx.translate(x,y);
+    ctx.translate(px,py);
     ctx.beginPath();
     ctx.arc(0,0,radius,0,2*Math.PI);
     ctx.fillStyle = '#dc941e20';
     ctx.fill();
-    ctx.translate(-x,-y);
-    objects.sort((a,b)=>a.z-b.z).forEach(item=>item.draw());
-    ctx.translate(x,y);
+    ctx.translate(-px,-py);
+    // Draw counted atoms last so projected neighbours cannot hide them.
+    objects.sort((a,b)=>Number(!!a.active)-Number(!!b.active) || a.z-b.z).forEach(item=>item.draw());
+    ctx.globalAlpha = 1;
+    ctx.translate(px,py);
     ctx.lineWidth = 1.4/scale;
     ctx.strokeStyle = palette.probe;
     ctx.beginPath();
@@ -224,11 +250,17 @@
     }
     ctx.setLineDash([]);
     ctx.globalAlpha = 1;
-    ctx.fillStyle = palette.probe;
-    ctx.strokeStyle = '#fff4d4';
+    // A cross denotes the sampling point, distinct from the amber atoms.
     ctx.beginPath();
-    ctx.arc(0,0,5/scale,0,Math.PI*2);
-    ctx.fill();
+    ctx.moveTo(-5/scale,0);
+    ctx.lineTo(5/scale,0);
+    ctx.moveTo(0,-5/scale);
+    ctx.lineTo(0,5/scale);
+    ctx.strokeStyle = '#fff4d4';
+    ctx.lineWidth = 3/scale;
+    ctx.stroke();
+    ctx.strokeStyle = '#814503';
+    ctx.lineWidth = 1.5/scale;
     ctx.stroke();
   }
 
@@ -269,11 +301,12 @@
   function start({frames, elements, bonds}) {
     const left=get('#obs-molecule'), right=get('#obs-field'), trace=get('#obs-history');
     const play=get('#obs-play'), scrub=get('#obs-frame'), shuffle=get('#obs-shuffle');
+    const key=get('#obs-axes');
     const axes=Array.from(root.querySelectorAll('.obs-position input'));
     const radiusInput=get('#obs-radius');
     const modes=root.querySelectorAll('[data-mode]');
     const chronological=frames.map((_,i)=>i);
-    const slice=get('#obs-slice');
+    const slice=get('#obs-slice'), handle=get('.obs-handle');
     let renderField=voxelRenderer(right);
     let slicing=false;
     let radius, probe, view, fields, mode, order, position, palette, yaw, pitch;
@@ -306,6 +339,12 @@
       const values=mode==='instant' ? fields.instant[frame] : fields[mode];
       const series=order.map(f=>fields.instant[f][point]);
       const count=series[position];
+      if (lastCamera!==view || lastPalette!==palette) axesKey(key,view,palette);
+      const [cx,cy]=centre(left);
+      const diameter=Math.max(40,2*radius*scale(left));
+      handle.style.left=cx+'px';
+      handle.style.top=cy+'px';
+      handle.style.width=handle.style.height=diameter+'px';
       molecule(left,frames[frame],elements,bonds,probe,radius,view,scale(left),palette);
       const layer=slicing ? probe[2] : null;
       const zoom=scale(right);
@@ -337,8 +376,8 @@
       scrub.setAttribute('aria-valuetext','Frame '+(frame+1)+', count '+count);
     }
     function resize() {
-      [left,right,trace].forEach(fit);
-      lastField=null;
+      [left,right,trace,key].forEach(fit);
+      lastField=lastCamera=null;
       draw();
     }
     function syncProbe() {
@@ -391,7 +430,7 @@
     }
     slice.onclick=()=>{setSlice(!slicing); draw();};
     function reset() {
-      yaw=1.41; pitch=-.24;
+      yaw=1.14; pitch=.34;
       setSlice(false);
       order=chronological; position=0; mode='instant';
       probe=[1,0,3];
@@ -438,37 +477,41 @@
 
     // Drag the observer in the camera plane, then snap back to the world grid.
     // The three sliders expose depth and provide a keyboard equivalent.
-    for (const canvas of [left,right]) {
+    // A click is cancelled by native scrolling, unlike pointerdown. Swiping
+    // through a slice therefore never changes the selected point.
+    right.onclick=e=>{
+      if (!slicing) return;
+      const snap=d=>Math.max(-half,Math.min(half,Math.round(d/scale(right))));
+      probe=[snap(e.offsetX-right.clientWidth/2), snap(right.clientHeight/2-e.offsetY),probe[2]];
+      syncProbe();
+    };
+    for (const surface of [left,right,handle]) {
       let drag;
-      canvas.onpointerdown=e=>{
-        if (!e.isPrimary || e.button!==0) return;
-        if (slicing && canvas===right) {
-          const snap=d=>Math.max(-half,Math.min(half,Math.round(d/scale(canvas))));
-          probe=[snap(e.offsetX-canvas.clientWidth/2), snap(canvas.clientHeight/2-e.offsetY),probe[2]];
-          syncProbe();
-          return;
-        }
-        const [x,y]=centre(canvas);
-        const moving=canvas===left && Math.hypot(x-e.offsetX,y-e.offsetY)<20;
-        if (slicing && !moving) return;
-        canvas.setPointerCapture(e.pointerId);
-        drag={id:e.pointerId,x:e.clientX,y:e.clientY,moving,origin:probe.slice(),yaw,pitch};
+      surface.onpointerdown=e=>{
+        const moving=surface===handle;
+        if (!e.isPrimary || e.button!==0 || (slicing && !moving)) return;
+        surface.setPointerCapture(e.pointerId);
+        drag={id:e.pointerId,x:e.clientX,y:e.clientY,moving,origin:probe.slice(),yaw,pitch,
+          scale:scale(left),touch:e.pointerType==='touch'};
       };
-      canvas.onpointermove=e=>{
+      surface.onpointermove=e=>{
         if (!drag || drag.id!==e.pointerId) return;
         const dx=e.clientX-drag.x, dy=e.clientY-drag.y;
         if (drag.moving) {
           probe=drag.origin.map((v,i)=>Math.min(half,Math.max(-half,
-            Math.round(v+(dx*view[0][i]-dy*view[1][i])/scale(canvas)))));
+            Math.round(v+(dx*view[0][i]-dy*view[1][i])/drag.scale))));
           syncProbe();
         } else {
+          // Wait for horizontal intent before rotating on touch screens.
+          if (drag.touch && !drag.rotating && (Math.abs(dx)<6 || Math.abs(dy)>Math.abs(dx))) return;
+          drag.rotating=true;
           yaw=drag.yaw+dx*.012;
           pitch=drag.pitch-dy*.012;
           view=camera(yaw,pitch);
           draw();
         }
       };
-      canvas.onlostpointercapture=()=>{drag=null;};
+      surface.onlostpointercapture=()=>{drag=null;};
     }
 
     right.addEventListener('webglcontextlost',event=>event.preventDefault());
@@ -479,7 +522,7 @@
     get('.obs-loading').remove();
     get('.experiment').hidden=false;
     colours();
-    [left,right,trace].forEach(fit);
+    [left,right,trace,key].forEach(fit);
     reset();
     new ResizeObserver(resize).observe(root);
     document.addEventListener('themechange',()=>{colours();draw();});

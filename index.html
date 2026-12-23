@@ -82,7 +82,7 @@
     <a class="brand" href="#top">🐑 <span class="brand-full">Yang Zhang</span></a>
     <ul>
       <li><a href="#research"><span class="nav-en">Research</span></a></li>
-      <li><a href="#structure"><span class="nav-en">Binding pocket</span></a></li>
+      <li><a href="#structure"><span class="nav-en">Nearl demo</span></a></li>
       <li><a href="#publications"><span class="nav-en">Publications</span></a></li>
       <li><a href="#software"><span class="nav-en">Software</span></a></li>
       <li><a href="#background"><span class="nav-en">Background</span></a></li>
@@ -211,7 +211,7 @@
             adding dynamic features to static ones slightly improved ranking on CASF-2016.
             Dynamic features on their own performed worse than static ones.
           </p>
-          <a class="jump" href="#structure">Explore a binding pocket in 3D ↓</a>
+          <a class="jump" href="#structure">Try the marching observer ↓</a>
           <figure class="fig">
             <img src="figures/Overall_workflow.jpg" alt="Information flow from molecular dynamics trajectories to stored features" loading="lazy">
             <figcaption>Information flow of trajectory features and the sub-systems that produce them.</figcaption>
@@ -277,31 +277,109 @@
 
 <section id="structure">
   <div class="wrap">
-    <h2>A binding pocket, decomposed</h2>
+    <h2>From motion to features</h2>
     <p class="section-note">
-      The eight highlighted blocks divide the pocket into local regions. Each region can be analysed separately across trajectory frames. Drag to rotate, hold Ctrl (⌘ on macOS) and scroll
-      to zoom.
+      How many atoms are within reach? Nearl’s <strong>marching observer</strong> asks this
+      question at every point on a 3D grid. Move the amber sphere to follow one point through time.
     </p>
 
-    <div class="viewer-shell">
-      <div class="viewer-stage ticks">
-        <div id="viewer" data-structure="data/C209CsDJQucZ_Protein2.pdb">
-          <p class="viewer-fallback" id="viewer-fallback">Loading structure…</p>
+    <div id="observer" class="ticks" aria-label="Marching observer experiment" role="group">
+      <p class="obs-loading">Loading 100 frames of villin…</p>
+      <noscript><style>.obs-loading { display: none; }</style>Enable JavaScript to run the interactive experiment.</noscript>
+      <div class="experiment" hidden>
+        <div class="obs-views">
+          <div class="obs-pane">
+            <div class="obs-key"><span>01 / Trajectory</span><strong id="obs-count"></strong></div>
+            <canvas id="obs-molecule" aria-label="Three phenylalanines. Drag the sphere to move it, or drag elsewhere to rotate both views."></canvas>
+            <span class="obs-caption">Villin · Phe 6, 10, 17</span>
+          </div>
+          <div class="obs-pane">
+            <div class="obs-key"><span>02 / Feature field</span><strong id="obs-value"></strong></div>
+            <div class="obs-volume">
+              <canvas id="obs-field" aria-label="3D grid of atom counts. Drag to rotate both views."></canvas>
+              <span class="obs-target" aria-hidden="true"></span>
+            </div>
+            <div class="obs-caption">
+              <span id="obs-metric"></span> <i></i> <span id="obs-max"></span>
+              <button type="button" id="obs-slice" aria-pressed="false">Z slice</button>
+            </div>
+          </div>
         </div>
-        <div class="viewer-hud" aria-hidden="true">
-          <span class="hud-tl">Example pocket</span>
-          <span class="hud-tr">8 molecule blocks</span>
-          <span class="hud-bl">Drag ↔ rotate</span>
-          <span class="hud-br">Ctrl + scroll ↕ zoom</span>
+
+        <div class="obs-options">
+          <label class="obs-radius">Radius <input id="obs-radius" type="range" min="1" max="4" value="2.5" step="0.1"><output for="obs-radius"></output></label>
+          <div class="obs-modes" role="group" aria-label="Feature field aggregation">
+            <button type="button" aria-pressed="true" data-mode="instant">Instant</button>
+            <button type="button" aria-pressed="false" data-mode="mean">Mean</button>
+            <button type="button" aria-pressed="false" data-mode="std">Std. dev.</button>
+          </div>
         </div>
-      </div>
-      <div class="viewer-legend">
-        <span><i class="swatch sw-protein"></i> protein</span>
-        <span><i class="swatch sw-ligand"></i> ligand &amp; pocket residues</span>
-        <span><i class="swatch sw-box"></i> bounding box</span>
-        <span><i class="swatch sw-block"></i> molecule blocks</span>
+        <div class="obs-position">
+          <span>Grid point</span>
+          <label>X <input type="range" min="-8" max="8" aria-label="Observer X in angstroms"><output></output></label>
+          <label>Y <input type="range" min="-8" max="8" aria-label="Observer Y in angstroms"><output></output></label>
+          <label>Z <input type="range" min="-8" max="8" aria-label="Observer Z in angstroms"><output></output></label>
+          <button type="button" id="obs-reset">Reset</button>
+        </div>
+
+        <div class="obs-trace">
+          <div class="obs-key"><span>Atom count</span><span id="obs-stats"></span></div>
+          <div class="obs-chart">
+            <canvas id="obs-history" aria-hidden="true"></canvas>
+            <input id="obs-frame" aria-label="Frame in playback order" type="range" min="1" max="100" value="1">
+          </div>
+          <div class="obs-transport">
+            <button type="button" id="obs-play">Play</button>
+            <span id="obs-time"></span>
+            <button type="button" id="obs-shuffle" aria-pressed="false">Shuffle time</button>
+          </div>
+        </div>
+        <p id="obs-note" aria-live="polite"></p>
       </div>
     </div>
+    <p class="obs-help">Drag either view to rotate. Drag the amber centre or adjust X, Y and Z in Å.
+      Choose <strong>Z slice</strong> to pick a point in the field. Scrub the plot to compare frames. Try <strong>Mean</strong>, then <strong>Shuffle time</strong>.</p>
+    <details class="obs-info">
+      <summary>About the trajectory and calculation</summary>
+      <p>For this demo I simulated the villin headpiece (N68H) in OpenMM and aligned
+        100 frames on the backbone of Phe 6, 10 and 17. Frames are 0.2 ps apart.
+        Only the 33 heavy atoms in these residues contribute to the field.</p>
+      <p>Each of the 17 × 17 × 17 grid points counts atom centres within the chosen radius,
+        including the boundary. Points are 1 Å apart. The cube size and colour show count,
+        mean or population standard deviation, scaled to the field maximum. Zero values are hidden.
+        The square marks the selected observer. In slice mode, use Z to step through the 17 layers.</p>
+      <p>This short trajectory illustrates the calculation. The
+        <a href="data/villin.json" download>coordinates</a> are in Å.</p>
+    </details>
+    <div class="links obs-links">
+      <a class="btn" href="https://doi.org/10.1093/bioinformatics/btaf321">Nearl paper</a>
+      <a class="btn" href="https://github.com/miemiemmmm/Nearl">Source code</a>
+    </div>
+
+    <details class="obs-info pocket-example">
+      <summary>Another example · Explore a ligand binding pocket</summary>
+      <p>This separate, static structure shows a ligand and nearby residues with
+        eight example molecule blocks. Drag to rotate. Pinch or use Ctrl + scroll to zoom.</p>
+      <div class="viewer-shell">
+        <div class="viewer-stage ticks">
+          <div id="viewer" data-structure="data/C209CsDJQucZ_Protein2.pdb">
+            <p class="viewer-fallback" id="viewer-fallback">Loading structure…</p>
+          </div>
+          <div class="viewer-hud" aria-hidden="true">
+            <span class="hud-tl">Example pocket</span>
+            <span class="hud-tr">8 molecule blocks</span>
+            <span class="hud-bl">Drag ↔ rotate</span>
+            <span class="hud-br">Ctrl + scroll ↕ zoom</span>
+          </div>
+        </div>
+        <div class="viewer-legend">
+          <span><i class="swatch sw-protein"></i> protein</span>
+          <span><i class="swatch sw-ligand"></i> ligand &amp; pocket residues</span>
+          <span><i class="swatch sw-box"></i> bounding box</span>
+          <span><i class="swatch sw-block"></i> molecule blocks</span>
+        </div>
+      </div>
+    </details>
   </div>
 </section>
 
@@ -509,5 +587,6 @@
 </footer>
 
 <script src="index.js" defer></script>
+<script src="observer.js" defer></script>
 </body>
 </html>

@@ -250,18 +250,6 @@
     }
     ctx.setLineDash([]);
     ctx.globalAlpha = 1;
-    // A cross denotes the sampling point, distinct from the amber atoms.
-    ctx.beginPath();
-    ctx.moveTo(-5/scale,0);
-    ctx.lineTo(5/scale,0);
-    ctx.moveTo(0,-5/scale);
-    ctx.lineTo(0,5/scale);
-    ctx.strokeStyle = '#fff4d4';
-    ctx.lineWidth = 3/scale;
-    ctx.stroke();
-    ctx.strokeStyle = '#814503';
-    ctx.lineWidth = 1.5/scale;
-    ctx.stroke();
   }
 
   function plot(canvas, series, position, palette) {
@@ -306,9 +294,9 @@
     const radiusInput=get('#obs-radius');
     const modes=root.querySelectorAll('[data-mode]');
     const chronological=frames.map((_,i)=>i);
-    const slice=get('#obs-slice'), handle=get('.obs-handle');
+    const scopes=root.querySelectorAll('[data-scope]'), handle=get('.obs-handle');
     let renderField=voxelRenderer(right);
-    let slicing=false;
+    let slicing=false, single=false;
     let radius, probe, view, fields, mode, order, position, palette, yaw, pitch;
     let visible=false, playing=!matchMedia('(prefers-reduced-motion: reduce)').matches;
     let timer, pending, lastField, lastCamera, lastPalette, lastScale, lastLayer;
@@ -324,10 +312,14 @@
         ink:css('text'),bond:css('muted'),carbon:dark?'#c2cac9':'#494c4a',rule:css('rule')};
     }
     function scale(canvas) {
-      // Keep the sphere centre reachable even at corner points.
+      const width=canvas.clientWidth-20, height=canvas.clientHeight-20;
+      if (canvas===right) {
+        // Fit all grid centres independently of which observer is selected.
+        const span=row=>2*half*row.reduce((sum,v)=>sum+Math.abs(v),0);
+        return Math.min(width/span(view[0]),height/span(view[1]));
+      }
       const [x,y]=rotate(view,probe);
-      return Math.min((canvas.clientWidth-14)/Math.max(2*Math.abs(x),canvas===left ? 14 : 18),
-        (canvas.clientHeight-14)/Math.max(2*Math.abs(y),canvas===left ? 14 : 18));
+      return Math.min(width/Math.max(2*Math.abs(x),14),height/Math.max(2*Math.abs(y),14));
     }
     const centre=canvas=>{
       const [x,y]=rotate(view,probe);
@@ -346,11 +338,19 @@
       handle.style.top=cy+'px';
       handle.style.width=handle.style.height=diameter+'px';
       molecule(left,frames[frame],elements,bonds,probe,radius,view,scale(left),palette);
-      const layer=slicing ? probe[2] : null;
+      // Selecting a point only masks the display. Counts at every location
+      // still use the same cutoff, frames and full-field colour scale.
+      const layer=single ? 'point-'+point : slicing ? probe[2] : null;
       const zoom=scale(right);
       if (lastField!==values || lastCamera!==view || lastPalette!==palette || lastLayer!==layer || lastScale!==zoom) {
         const max=Math.max(...values);
-        const displayed=slicing ? values.map((v,i)=>grid[i][2]===layer?v:0) : values;
+        let displayed=values;
+        if (single) {
+          displayed=new Float64Array(size);
+          displayed[point]=values[point];
+        } else if (slicing) {
+          displayed=values.map((v,i)=>grid[i][2]===layer?v:0);
+        }
         renderField(displayed,max,view,zoom,palette);
         lastLayer=layer;
         lastScale=zoom;
@@ -367,6 +367,8 @@
       const target=get('.obs-target');
       target.style.left=x+'px';
       target.style.top=y+'px';
+      target.classList.toggle('flip-x',x>right.clientWidth/2);
+      target.classList.toggle('flip-y',y<40);
       plot(trace,series,position,palette);
       get('#obs-count').textContent=count+(count===1?' atom':' atoms');
       get('#obs-value').textContent=values[point].toFixed(mode==='instant'?0:2);
@@ -405,7 +407,7 @@
       shuffle.textContent=shuffled?'Restore time':'Shuffle time';
       get('#obs-metric').textContent={instant:'Count',mean:'Mean',std:'Std. dev.'}[mode]+' · 0';
       const notes={
-        instant:'Each cube counts the atoms within reach of one grid point in the current frame.',
+        instant:'Each observer counts atoms inside its own sphere. The crosshairs mark the same point in both views. Only amber atoms count at that point.',
         mean:'The field averages counts over all 100 frames. Larger cubes mark places where more atoms tend to gather.',
         std:'The field shows how much each count fluctuates across 100 frames. A constant count gives zero, even if different atoms trade places.'
       };
@@ -420,18 +422,19 @@
       explainShuffle();
       draw();
     }
-    function setSlice(active) {
-      slicing=active;
+    function setScope(scope) {
+      slicing=scope==='slice';
+      single=scope==='one';
       view=slicing ? camera(0,0) : camera(yaw,pitch);
-      slice.setAttribute('aria-pressed',String(slicing));
-      slice.textContent=slicing?'Full 3D':'Z slice';
+      scopes.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.scope===scope)));
+      get('#obs-total').textContent=single?'1 point':slicing?'289 points':'4,913 points';
       right.parentElement.classList.toggle('sliced',slicing);
       get('.obs-views').classList.toggle('slicing',slicing);
     }
-    slice.onclick=()=>{setSlice(!slicing); draw();};
+    scopes.forEach(b=>b.onclick=()=>{setScope(b.dataset.scope); draw();});
     function reset() {
       yaw=1.14; pitch=.34;
-      setSlice(false);
+      setScope('all');
       order=chronological; position=0; mode='instant';
       probe=[1,0,3];
       radiusInput.value=2.5;

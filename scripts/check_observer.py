@@ -36,6 +36,23 @@ def check(page, url, frames):
         find('#obs-reset').click()
     for canvas in ('#obs-molecule', '#obs-field'):
         assert 'pan-y' in find(canvas).evaluate('el => getComputedStyle(el).touchAction')
+    # The field pixels must stay fixed when the selection moves to an empty
+    # corner. Exclude the movable DOM crosshair and readout from the comparison.
+    def field_pixels():
+        if find('#obs-field').evaluate('c => !!c.getContext("2d")'):
+            return find('#obs-field').evaluate('c => c.toDataURL()')
+        return find('#obs-field').screenshot(style='.obs-target { visibility: hidden }')
+
+    full = field_pixels()
+    find('[data-scope=one]').click()
+    one = field_pixels()
+    assert one != full and find('#obs-value').inner_text() == '3'
+    for axis in 'XYZ':
+        find(f'input[aria-label^="Observer {axis}"]').fill('8')
+    assert find('#obs-value').inner_text() == '0' and field_pixels() != one
+    find('[data-scope=all]').click()
+    assert field_pixels() == full and find('#obs-value').inner_text() == '0'
+    find('#obs-reset').click()
     for point, radius in [((1, 0, 3), 2.5), ((-3, 1, -2), 1), ((0, 1, 2), 4)]:
         expected = counts(frames, point, radius)
         for axis, value in zip('XYZ', point):

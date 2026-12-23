@@ -681,7 +681,6 @@ figure.fig figcaption::before {
 }
 .obs-key strong { color: var(--link); font-size: 13px; letter-spacing: .04em; }
 .obs-caption { font-size: 10px; justify-content: center; gap: 8px; min-height: 30px; }
-#observer #obs-slice { padding: 5px 8px; min-height: 30px; margin-left: 6px; font-size: 12px; }
 #observer .slicing #obs-field { cursor: crosshair; }
 #observer .slicing #obs-molecule { cursor: default; }
 .obs-volume.sliced { background: var(--slice-grid); }
@@ -702,14 +701,44 @@ figure.fig figcaption::before {
   touch-action: none;
   cursor: move;
 }
-.obs-target {
+/* Both panes use the same open crosshair so the selected voxel stays visible. */
+.obs-cross {
   position: absolute;
-  width: 15px;
-  height: 15px;
-  border: 2px solid var(--text);
-  box-shadow: 0 0 0 1px var(--viewer-bg), inset 0 0 0 1px var(--viewer-bg);
+  left: 50%;
+  top: 50%;
+  width: 20px;
+  height: 20px;
   transform: translate(-50%, -50%);
   pointer-events: none;
+}
+.obs-cross::before, .obs-cross::after {
+  content: "";
+  position: absolute;
+  inset: 9px 0;
+  background: linear-gradient(to right, var(--probe) 30%, transparent 30% 70%, var(--probe) 70%);
+  filter: drop-shadow(0 1px var(--viewer-bg)) drop-shadow(0 -1px var(--viewer-bg));
+}
+.obs-cross::after { transform: rotate(90deg); }
+#obs-value {
+  position: absolute;
+  bottom: 100%;
+  left: 100%;
+  padding: 2px 6px;
+  background: var(--viewer-bg);
+  color: var(--link);
+  border: 1px solid var(--probe);
+  font-weight: 700;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.obs-target.flip-x #obs-value { left: auto; right: 100%; }
+.obs-target.flip-y #obs-value { bottom: auto; top: 100%; }
+.obs-scope {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 18px;
+  border-top: 1px solid var(--rule);
 }
 .obs-options, .obs-position, .obs-transport, .obs-radius, .obs-position label {
   display: flex;
@@ -754,10 +783,13 @@ figure.fig figcaption::before {
   .obs-caption { font-size: 9px; gap: 4px; letter-spacing: .025em; }
   .obs-caption i { width: 18px; }
   .obs-pane .obs-caption { flex-wrap: wrap; }
-  #observer #obs-slice { font-size: 11px; margin-left: 0; padding: 4px; }
   .obs-views canvas { aspect-ratio: .88; }
   .obs-options, .obs-position, .obs-trace { padding: 10px; gap: 8px; }
   .obs-options { flex-direction: column-reverse; }
+  .obs-scope { padding: 10px; }
+  .obs-scope > span { display: none; }
+  .obs-modes button { white-space: nowrap; }
+  #obs-value { font-size: 11px; padding: 1px 4px; }
   .obs-modes, .obs-radius { width: 100%; max-width: none; }
   .obs-modes button { flex: 1; }
   .obs-position { display: grid; grid-template-columns: auto 1fr 1fr; }
@@ -767,7 +799,6 @@ figure.fig figcaption::before {
   #obs-play { min-width: 54px; }
   .obs-transport { gap: 6px; font-size: 12px; }
   #obs-note { padding: 10px; }
-  .obs-target { width: 10px; height: 10px; }
 }
 
 /* --- 3D viewer -------------------------------------------------- */
